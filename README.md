@@ -54,3 +54,19 @@ Claudeに直してもらうときは、このファイルを丸ごと渡しま�
 - 見積書・受注伝票・売上分析・会計連動・次期繰越（画面は「準備中」）
 - 何台かのパソコンで同じデータを使うこと（今はパソコンごとに別々）
 - 請求書の自動メール送信と、相手の会社の受け取り承認（インターネット上の仕組みが必要）
+
+---
+
+## アプリとして入れる
+
+- パソコン（Chrome）：上のURLを開く → アドレス欄の右の「インストール」マーク →「インストール」
+- iPhone（Safari）：URLを開く → 共有ボタン →「ホーム画面に追加」
+- Android（Chrome）：URLを開く → 右上の「︙」→「ホーム画面に追加」
+
+## ログインと共有（準備中）
+
+1. Supabase（https://supabase.com）で無料の置き場（プロジェクト）を作る（幸手スプリングの名義）
+2. 「SQL Editor」に `supabase_setup.sql` の中身を貼って「Run」
+3. 「Authentication」→「Sign In / Providers」で、だれでも登録できる設定（Allow new users to sign up）を切る
+4. 「Authentication」→「Users」→「Add user」で、使う人を一人ずつ作る（メールアドレスとパスワード）
+5. 「Project Settings」→「API」の「Project URL」と「anon public」キーを、`index.html` の `const CLOUD = { url:'', key:'' }` に入れる
