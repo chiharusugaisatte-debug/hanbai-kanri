@@ -275,6 +275,19 @@ body[data-theme=b] #fkeys{background:var(--acc);margin-left:135px}
 nav button{white-space:nowrap}
 body[data-theme=b] .jump input{border:0;padding:0;font-size:15px;width:130px}
 @media(max-width:1250px){.two{grid-template-columns:1fr}}
+/* ズレ直し */
+nav{overflow-x:hidden}
+body[data-theme=b] .slipHead input[type=date]{width:190px}
+.slipHead{align-items:flex-start}
+.slipHead .side{order:-1;flex-basis:100%;margin:0 0 14px;min-width:0;display:flex;flex-wrap:wrap;gap:6px 32px;padding:10px 16px}
+.slipHead .side div{justify-content:flex-start;align-items:center}
+.toolbar{align-items:stretch}
+.toolbar input,.toolbar select,.toolbar button{min-height:40px;box-sizing:border-box}
+.custbox{padding-top:22px}
+body[data-theme=b]{grid-template-rows:72px 1fr}
+body[data-theme=b] .code{width:124px}
+body[data-theme=b] button.w.sm{font-size:14px;padding:6px 12px;border-width:1px}
+body[data-theme=b] .toolbar input,body[data-theme=b] .toolbar select,body[data-theme=b] .toolbar button{min-height:48px}
 
 @media print{ .page{page-break-after:always} .page:last-child{page-break-after:auto} .toast{display:none} }
 </style>
@@ -478,7 +491,7 @@ VIEWS.slip = () => {
       </div>
     </div>
     <div class="slipHead">
-      <label>得意先コード<span class="req">※必須</span><input class="code" value="${esc(c?c.code:'')}" onchange="pickCust(this.value)" list="custlist"></label>
+      <label><span>得意先コード<span class="req">※必須</span></span><input class="code" value="${esc(c?c.code:'')}" onchange="pickCust(this.value)" list="custlist"></label>
       <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span><em>消費税：${!isCredit(draft)?'伝票ごと（現金売上）':tu==='slip'?'伝票単位':'締日単位'}　締日：${cdLabel(c.closingDay)}</em>`:'<span class="note">得意先コードを入れてください（例：101 → 000101）</span>'}</div>
       <label>担当者<input value="${esc(draft.staff)}" onchange="draft.staff=this.value"></label>
       <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
@@ -578,7 +591,7 @@ VIEWS.pay = () => {
       <div class="slipHead">
         <label>伝票番号<input class="nof code" value="${pd.no}" readonly tabindex="-1"></label>
         <label>入金日<input type="date" value="${pd.date}" onchange="pd.date=this.value;render()"><span class="wa">${wa(pd.date)}</span></label>
-        <label>得意先コード<span class="req">※必須</span><input class="code" list="custlist" value="${esc(c?c.code:'')}" onchange="pickPayCust(this.value)"></label>
+        <label><span>得意先コード<span class="req">※必須</span></span><input class="code" list="custlist" value="${esc(c?c.code:'')}" onchange="pickPayCust(this.value)"></label>
         <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span>`:'<span class="note">得意先コードを入れてください</span>'}</div>
       </div>
       <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
