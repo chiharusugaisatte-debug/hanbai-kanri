@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="販売管理">
 <title>販売管理</title>
 <style>
 /* ===== 共通 ===== */
@@ -359,6 +365,15 @@ main{max-width:1400px;margin:0 auto;padding:16px 28px 100px}
 nav .subtabs button.on,nav .subtabs button:hover{background:none;box-shadow:none;color:var(--acc)}
 nav .subtabs button{margin:0;width:auto}
 .listhead{align-items:center}.listhead label{flex-direction:row;align-items:center;gap:8px}
+
+/* ログイン */
+body.locked>nav,body.locked>header,body.locked>main,body.locked #fkeys{visibility:hidden}
+#login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100;padding:20px}
+#login form{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:32px;width:min(400px,100%);display:grid;gap:12px;box-shadow:0 10px 40px rgba(16,24,40,.08)}
+#login .logo{width:52px;height:52px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px}
+#login h2{font-size:22px;margin:0} #login label{margin:0;font-size:13px} #login input{width:100%;font-size:17px;padding:12px}
+#login button.b{padding:13px;font-size:16px}
+.me{display:flex;align-items:center;gap:8px;white-space:nowrap} .me b{font-size:13.5px}
 /* 大きい文字の案 */
 body[data-theme=b] .pills button{font-size:17px;padding:10px 22px}
 body[data-theme=b] .subtabs button{font-size:16px;padding:12px 18px}
@@ -390,7 +405,69 @@ const blank = () => ({
 });
 let S = load();
 function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return d? Object.assign(blank(), d) : blank(); }catch(e){ return blank(); } }
-function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+/* ===== ログインとデータの共有（Supabase） =====
+   CLOUD の url と key を入れると、ログインして全員で同じデータを使う形になる。空のままなら今までどおりこのパソコンだけに保存。
+   key は Supabase の「anon public」キー（画面に出してよい鍵）。ほかの人のデータを守るのは、Supabase 側の決まり（RLS）とログイン。 */
+const CLOUD = { url:'', key:'' };
+const CL = { on: !!(CLOUD.url && CLOUD.key), sb:null, user:null, ver:0, saving:false, pending:false, ready:false };
+function who(){ return CL.user ? (CL.user.user_metadata && CL.user.user_metadata.name) || CL.user.email.split('@')[0] : ''; }
+function stamp(){ const w=who(); if(!w) return; S.slips.forEach(x=>{ if(!x.by) x.by=w; }); S.payments.forEach(x=>{ if(!x.by) x.by=w; }); S.invoices.forEach(x=>{ if(!x.by) x.by=w; }); }
+function save(){ stamp(); localStorage.setItem(KEY, JSON.stringify(S)); if(CL.on && CL.ready) cloudSave(); }
+async function cloudSave(){
+  if(CL.saving){ CL.pending=true; return; }
+  CL.saving=true; setSync('保存中…');
+  try{
+    const nv=CL.ver+1;
+    const { data, error } = await CL.sb.from('hanbai_state').update({ data:S, version:nv, updated_by:who(), updated_at:new Date().toISOString() }).eq('id','main').eq('version',CL.ver).select('version');
+    if(error) throw error;
+    if(!data || !data.length){ // ほかの人が先に保存していた
+      await cloudLoad(); setSync('最新を読み込みました');
+      alert('ほかの人が先に保存していたので、最新のデータを読み込みました。いま入れた内容が入っているか確かめて、なければもう一度入れてください。');
+    } else { CL.ver=nv; setSync('保存しました'); }
+  }catch(e){ setSync('保存できませんでした'); alert('インターネットに保存できませんでした。つながりを確かめてから、もう一度登録してください。\n（'+(e.message||e)+'）'); }
+  CL.saving=false; if(CL.pending){ CL.pending=false; cloudSave(); }
+}
+async function cloudLoad(){
+  const { data, error } = await CL.sb.from('hanbai_state').select('data,version,updated_by,updated_at').eq('id','main').maybeSingle();
+  if(error) throw error;
+  if(!data){ // はじめて：空の置き場を作る
+    const local = JSON.parse(localStorage.getItem(KEY)||'null');
+    const start = (local && (local.customers||[]).length && confirm('インターネットの置き場はまだ空です。このパソコンに入っているデータ（得意先 '+local.customers.length+' 件など）を入れますか？\n「キャンセル」なら空から始めます。')) ? Object.assign(blank(),local) : blank();
+    const ins = await CL.sb.from('hanbai_state').insert({ id:'main', data:start, version:1, updated_by:who() });
+    if(ins.error) throw ins.error;
+    S=start; CL.ver=1;
+  } else { S=Object.assign(blank(), data.data||{}); CL.ver=data.version; }
+  localStorage.setItem(KEY, JSON.stringify(S));
+}
+function setSync(t){ const e=document.getElementById('sync'); if(e) e.textContent=t; }
+function loginView(msg){
+  document.body.classList.add('locked');
+  let o=document.getElementById('login'); if(!o){ o=document.createElement('div'); o.id='login'; document.body.appendChild(o); }
+  o.innerHTML=`<form onsubmit="doLogin(event)"><div class="logo">販</div><h2>販売管理</h2><p class="note">会社から受け取ったメールアドレスとパスワードで入ってください。</p>
+    ${msg?`<div class="errbox">${esc(msg)}</div>`:''}
+    <label>メールアドレス<input id="lgMail" type="email" autocomplete="username" required></label>
+    <label>パスワード<input id="lgPass" type="password" autocomplete="current-password" required></label>
+    <button class="b" type="submit">ログイン</button>
+    <p class="note">パスワードを忘れたときは、管理する人（千晴さん）に言ってください。</p></form>`;
+}
+async function doLogin(ev){ ev.preventDefault();
+  const { data, error } = await CL.sb.auth.signInWithPassword({ email:document.getElementById('lgMail').value.trim(), password:document.getElementById('lgPass').value });
+  if(error){ loginView('メールアドレスかパスワードがちがいます'); return; }
+  CL.user=data.user; await afterLogin(); }
+async function afterLogin(){
+  try{ await cloudLoad(); }catch(e){ loginView('データを読み込めませんでした（'+(e.message||e)+'）'); return; }
+  CL.ready=true; document.body.classList.remove('locked'); const o=document.getElementById('login'); if(o) o.remove();
+  CL.sb.channel('st').on('postgres_changes',{event:'UPDATE',schema:'public',table:'hanbai_state'},async p=>{ if(p.new && p.new.version>CL.ver && !CL.saving){ await cloudLoad(); render(); toast((p.new.updated_by||'ほかの人')+' さんの入力を反映しました'); } }).subscribe();
+  window.addEventListener('focus', async ()=>{ if(CL.saving) return; const r=await CL.sb.from('hanbai_state').select('version').eq('id','main').maybeSingle(); if(r.data && r.data.version>CL.ver){ await cloudLoad(); render(); } });
+  render(); setSync('最新です');
+}
+async function doLogout(){ if(!confirm('ログアウトしますか？')) return; await CL.sb.auth.signOut(); localStorage.removeItem(KEY); location.reload(); }
+function cloudStart(){
+  const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  sc.onload=async ()=>{ CL.sb=window.supabase.createClient(CLOUD.url, CLOUD.key); const { data } = await CL.sb.auth.getSession(); if(data && data.session){ CL.user=data.session.user; afterLogin(); } else loginView(''); };
+  sc.onerror=()=>loginView('インターネットにつながっていないようです。つながってから開き直してください。');
+  document.head.appendChild(sc); loginView('');
+}
 const uid = () => Math.random().toString(36).slice(2,10);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const yen = n => (Math.round(n)||0).toLocaleString('ja-JP');
@@ -475,7 +552,7 @@ function render(){
   const cw=where();
   document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'自社名は「自社情報」で')}</small></div></div>
     <div class="pills">${MENU.map(g=>`<button class="${g===cw.g?'on':''}" onclick="go('${g.items[0][0]}')">${g.t}</button>`).join('')}</div>
-    <div class="topr" id="topr"></div></div>` +
+    <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span><b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
     (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
   try{ const tr=document.getElementById('topr'); if(!window._jt){ const hj=document.querySelector('header .jump'), ht=document.querySelector('header .theme'); if(hj&&ht) window._jt=[hj,ht]; } if(tr&&tr.append&&window._jt) tr.append(...window._jt); }catch(e){}
   const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
@@ -1100,6 +1177,8 @@ function sample(){
 
 setTheme(localStorage.getItem(KEY+'-theme')||'a');
 render();
+if(CL.on) cloudStart();
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script>
 </body>
