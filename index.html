@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="販売管理">
-<title>販売管理</title>
+<meta name="apple-mobile-web-app-title" content="幸手 販売管理">
+<title>幸手スプリング 販売管理</title>
 <style>
 /* ===== 共通 ===== */
 *{box-sizing:border-box}
@@ -301,7 +301,7 @@ body,body[data-theme=b]{display:block}
 nav{position:sticky;top:0;z-index:20;height:auto;width:auto;padding:0;background:var(--panel);border-bottom:1px solid var(--line);overflow:visible}
 .topbar{display:flex;align-items:center;gap:18px;padding:10px 28px;max-width:1400px;margin:0 auto}
 .topbar .brand{padding:0;margin:0;border:0}
-.topbar .brand b{color:var(--ink)} .topbar .brand small{color:var(--sub)}
+.topbar .brand b{color:var(--ink);display:block;line-height:1.2} .topbar .brand small{color:var(--sub);display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em}
 .pills{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:99px;margin-left:10px}
 .pills button{margin:0;width:auto;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--sub);padding:8px 20px;border-radius:99px;cursor:pointer;white-space:nowrap}
 .pills button:hover{color:var(--ink)}
@@ -443,7 +443,7 @@ function setSync(t){ const e=document.getElementById('sync'); if(e) e.textConten
 function loginView(msg){
   document.body.classList.add('locked');
   let o=document.getElementById('login'); if(!o){ o=document.createElement('div'); o.id='login'; document.body.appendChild(o); }
-  o.innerHTML=`<form onsubmit="doLogin(event)"><div class="logo">販</div><h2>販売管理</h2><p class="note">会社から受け取ったメールアドレスとパスワードで入ってください。</p>
+  o.innerHTML=`<form onsubmit="doLogin(event)"><div class="logo">販</div><p class="note" style="margin:0">幸手スプリング</p><h2>販売管理</h2><p class="note">会社から受け取ったメールアドレスとパスワードで入ってください。</p>
     ${msg?`<div class="errbox">${esc(msg)}</div>`:''}
     <label>メールアドレス<input id="lgMail" type="email" autocomplete="username" required></label>
     <label>パスワード<input id="lgPass" type="password" autocomplete="current-password" required></label>
@@ -550,7 +550,7 @@ function setTheme(t){ document.body.dataset.theme=t; localStorage.setItem(KEY+'-
 function doJump(v){ v=String(v).replace(/[^0-9]/g,''); const k=JUMP[v]; const j=document.getElementById('jump'); if(k){ go(k); j.value=''; j.blur(); } else alert('その番号のメニューはありません（使える番号：103 売上伝票・104 伝票発行・3 入金伝票・4 請求発行・8 共有マスター・9 控え）'); }
 function render(){
   const cw=where();
-  document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'自社名は「自社情報」で')}</small></div></div>
+  document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><small>幸手スプリング</small><b>販売管理</b></div></div>
     <div class="pills">${MENU.map(g=>`<button class="${g===cw.g?'on':''}" onclick="go('${g.items[0][0]}')">${g.t}</button>`).join('')}</div>
     <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span><b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
     (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
@@ -1150,7 +1150,7 @@ function sample(){
   if(S.customers.some(c=>c.code==='000101' && /見本/.test(c.name))){ toast('練習用のデータはもう入っています'); go('home'); return; }
   if(S.customers.length && !confirm('今のデータにサンプルを足します。よろしいですか？')) return;
   const t=today(); const y=+t.slice(0,4), m=+t.slice(5,7); const ym=`${y}-${pad2(m)}`; const pmY=m===1?y-1:y, pmM=m===1?12:m-1; const pym=`${pmY}-${pad2(pmM)}`;
-  if(!S.company.name) Object.assign(S.company,{name:'（見本）〇〇スプリング株式会社',zip:'000-0000',address:'茨城県〇〇市〇〇 1-2-3',tel:'0000-00-0000',fax:'0000-00-0001',regno:'T0000000000000',bank:'〇〇銀行 〇〇支店 普通 0000000'});
+  if(!S.company.name) Object.assign(S.company,{name:'幸手スプリング',zip:'000-0000',address:'茨城県〇〇市〇〇 1-2-3',tel:'0000-00-0000',fax:'0000-00-0001',regno:'T0000000000000',bank:'〇〇銀行 〇〇支店 普通 0000000'});
   const C=(code,name,dept,cd,pm,pdd,method,tu,op)=>{ const c={id:uid(),code,name,dept,honorific:'御中',zip:'000-0000',address:'茨城県〇〇市〇〇',tel:'0000-00-0000',fax:'',staff:'',closingDay:cd,payMonth:pm,payDay:pdd,payMethod:method,feeBy:'自社',taxUnit:tu,opening:op}; S.customers.push(c); return c; };
   const a=C('000101','（見本）サンプル工業株式会社','製造部',20,1,0,'振込','inv',330000); a.sendBy='メール'; a.email='keiri@example.com'; a.emailName='経理ご担当';
   const b=C('000102','（見本）見本精機株式会社','',0,1,0,'振込','inv',0);
