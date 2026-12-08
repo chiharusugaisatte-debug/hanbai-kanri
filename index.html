@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>販売管理（お試し版・今どき）</title>
+<title>販売管理</title>
 <style>
 /* ===== 共通 ===== */
 *{box-sizing:border-box}
@@ -199,6 +199,83 @@ button.b,button.w{min-height:40px}
 .steps span.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .splitnum{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12px}
 .splitnum span b{font-size:14px;color:var(--ink)}
+
+/* ================= 新デザイン（12/8 作り直し） ================= */
+/* 案A：紺の左メニュー × 白い作業面 × 青（クラウド会計に多い形） */
+[data-theme=a]{--bg:#eef1f6;--panel:#fff;--side:#0f1f3d;--sideInk:#c9d3e6;--sideSub:#6f80a3;--sideOn:#1f3563;--sideOnInk:#fff;
+  --ink:#111827;--sub:#5b6577;--line:#e2e7ef;--acc:#2563eb;--accSoft:#e8f0ff;--accInk:#fff;--ok:#0f9f6e;--okSoft:#e3f7ef;--warn:#c27803;--warnSoft:#fff6e0;--ng:#d92d20;
+  --r:12px;--shadow:0 1px 3px rgba(16,24,40,.06);--num:"Inter","Hiragino Sans",sans-serif}
+/* 案B：大きい文字・白とみどり（パソコンが苦手な人向け、余白多め） */
+[data-theme=b]{--bg:#ffffff;--panel:#ffffff;--side:#f2f7f5;--sideInk:#1d3b33;--sideSub:#5e7d74;--sideOn:#0e7c66;--sideOnInk:#fff;
+  --ink:#16211e;--sub:#4d5d58;--line:#d6e2de;--acc:#0e7c66;--accSoft:#e2f2ed;--accInk:#fff;--ok:#0e7c66;--okSoft:#e2f2ed;--warn:#b45309;--warnSoft:#fff4e5;--ng:#c0261a;
+  --r:16px;--shadow:none;--num:"Hiragino Sans",sans-serif}
+body{grid-template-columns:240px 1fr}
+nav{border-right:0;padding:0 0 30px}
+.brand{padding:20px 20px 18px;margin-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--sideInk) 12%,transparent)}
+.brand .logo{width:38px;height:38px;border-radius:10px;background:var(--acc);color:#fff;font-size:17px}
+[data-theme=b] .brand .logo{background:var(--acc);color:#fff}
+.brand b{font-size:16px;letter-spacing:.04em}
+.grp{margin:18px 0 6px;padding:0 22px;font-size:11px;letter-spacing:.18em;color:var(--sideSub)}
+nav button{margin:1px 10px;width:calc(100% - 20px);padding:9px 12px;font-size:14px;border-radius:8px;gap:12px}
+nav button .ico{width:22px;height:22px;display:grid;place-items:center;font-size:14px;opacity:.75}
+nav button.on{background:var(--sideOn);color:var(--sideOnInk);box-shadow:inset 3px 0 0 #60a5fa}
+nav button.on .ico{opacity:1}
+nav button .soon{border:0;background:color-mix(in srgb,var(--sideInk) 10%,transparent);padding:1px 7px}
+header{background:var(--panel);backdrop-filter:none;height:64px;padding:0 32px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px}
+main{max-width:1240px;padding:28px 32px 100px}
+.card{border-radius:var(--r);padding:22px 24px}
+.card>h2:first-child{font-size:16px;padding-bottom:12px;margin:-2px 0 16px;border-bottom:1px solid var(--line)}
+#app table th{background:#f5f7fb;color:#344054;font-weight:700;font-size:12.5px;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
+#app table tr:first-child th:first-child{border-top-left-radius:8px} #app table tr:first-child th:last-child{border-top-right-radius:8px}
+button.b{padding:10px 20px;border-radius:8px;font-size:14.5px}
+button.w{border-radius:8px}
+.chip{border-radius:6px;padding:3px 9px;font-size:12px}
+/* ホーム：上に大きな帯 */
+.hello{background:linear-gradient(120deg,#16306b,#2563eb);color:#fff;border-radius:16px;padding:26px 28px;margin:0 0 20px;align-items:center}
+.hello h2{font-size:26px;color:#fff;font-family:inherit}
+.hello h2::after{content:attr(data-sub);display:block;font-size:13px;font-weight:500;opacity:.85;margin-top:6px}
+.hello button.w{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.flow{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;gap:4px;justify-content:space-between}
+.flow button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 10px;font-size:13.5px;flex:1}
+.flow button em{width:36px;height:36px;font-size:15px;margin:0;box-shadow:0 0 0 5px var(--accSoft)}
+.flow i{flex:0 0 auto;color:var(--line);font-size:20px}
+.stat{border-top:4px solid var(--acc);padding:18px 20px}
+.stat b{font-size:32px;font-weight:800}
+.todo button{border-radius:12px;padding:14px 16px}
+.todo .cnt{min-width:52px;height:44px;font-size:22px;border-radius:10px}
+#fkeys{background:#0f1f3d;border:0;margin-left:120px}
+#fkeys button{color:#fff} #fkeys button:hover{background:rgba(255,255,255,.12)}
+#fkeys small{color:#93c5fd;border-color:rgba(255,255,255,.25)}
+/* --- 案Bだけ：文字を大きく、線を太く --- */
+[data-theme=b] body,body[data-theme=b]{font-size:16.5px}
+body[data-theme=b]{grid-template-columns:270px 1fr}
+body[data-theme=b] nav{border-right:2px solid var(--line)}
+body[data-theme=b] nav button{font-size:16px;padding:12px 14px;border-radius:12px}
+body[data-theme=b] nav button.on{box-shadow:none}
+body[data-theme=b] .grp{font-size:13px;color:var(--acc);font-weight:800}
+body[data-theme=b] header{height:72px;border-bottom:2px solid var(--line)}
+body[data-theme=b] header h1{font-size:24px}
+body[data-theme=b] label{font-size:14px;color:var(--ink)}
+body[data-theme=b] input,body[data-theme=b] select{font-size:17px;padding:11px 12px;border:2px solid var(--line)}
+body[data-theme=b] #app table{font-size:15.5px}
+body[data-theme=b] #app table th{background:var(--accSoft);color:var(--ink);font-size:14px}
+body[data-theme=b] #app th,body[data-theme=b] #app td{padding:13px 14px}
+body[data-theme=b] .card{border:2px solid var(--line)}
+body[data-theme=b] .stat{border:2px solid var(--line);border-top:6px solid var(--acc)}
+body[data-theme=b] button.b{font-size:17px;padding:13px 24px;border-radius:12px}
+body[data-theme=b] button.w{font-size:15px;padding:10px 16px;border-width:2px}
+body[data-theme=b] .hello{background:var(--accSoft);color:var(--ink)}
+body[data-theme=b] .hello h2{color:var(--ink);font-size:30px}
+body[data-theme=b] .hello button.w{background:#fff;color:var(--acc);border-color:var(--acc)}
+body[data-theme=b] .note{font-size:14px}
+body[data-theme=b] #fkeys{background:var(--acc);margin-left:135px}
+@media(max-width:1100px){body,body[data-theme=b]{grid-template-columns:210px 1fr}}
+.stat b{font-size:clamp(22px,2.3vw,32px);white-space:nowrap}
+nav button{white-space:nowrap}
+body[data-theme=b] .jump input{border:0;padding:0;font-size:15px;width:130px}
+@media(max-width:1250px){.two{grid-template-columns:1fr}}
+
 @media print{ .page{page-break-after:always} .page:last-child{page-break-after:auto} .toast{display:none} }
 </style>
 </head>
@@ -207,7 +284,7 @@ button.b,button.w{min-height:40px}
 <header>
   <div><div class="crumb" id="crumb"></div><h1 id="pageTitle">ホーム</h1></div>
   <div class="jump" title="JDLと同じ番号で移動できます（103 売上伝票・104 伝票発行・3 入金伝票・4 請求発行・8 共有マスター）"><span>🔎</span><input id="jump" placeholder="番号で移動（例 103）"><kbd>/</kbd></div>
-  <div class="theme"><button id="thA" onclick="setTheme('a')">案A</button><button id="thB" onclick="setTheme('b')">案B</button></div>
+  <div class="theme"><button id="thA" onclick="setTheme('a')">紺</button><button id="thB" onclick="setTheme('b')">大きい文字</button></div>
 </header>
 <main id="app"></main>
 <div id="fkeys"></div>
@@ -287,6 +364,7 @@ function calcInvoice(cid, to, mode){
 }
 
 // ============ 画面の切りかえ ============
+const ICO={home:'⌂',est:'✎',ord:'☰',slip:'✚',issue:'⎙',pay:'¥',bill:'✉',billList:'▤',ar:'▥',due:'◷',ledger:'❏',daily:'▦',anl:'↗',link:'⇄',carry:'↻',master:'◉',import:'⇩',company:'⌂',env:'⛁'};
 const MENU = [
   {t:'',items:[['home','ホーム']]},
   {t:'日次',items:[['est','見積書',1],['ord','受注伝票',1],['slip','売上伝票'],['issue','伝票発行'],['pay','入金伝票']]},
@@ -300,8 +378,8 @@ function where(){ for(const g of MENU) for(const it of g.items) if(it[0]===tab) 
 function setTheme(t){ document.body.dataset.theme=t; localStorage.setItem(KEY+'-theme',t); const a=document.getElementById('thA'), b=document.getElementById('thB'); if(a){ a.className=t==='a'?'on':''; b.className=t==='b'?'on':''; } }
 function doJump(v){ v=String(v).replace(/[^0-9]/g,''); const k=JUMP[v]; const j=document.getElementById('jump'); if(k){ go(k); j.value=''; j.blur(); } else alert('その番号のメニューはありません（使える番号：103 売上伝票・104 伝票発行・3 入金伝票・4 請求発行・8 共有マスター・9 控え）'); }
 function render(){
-  document.getElementById('nav').innerHTML = `<div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'お試し版')}</small></div></div>` +
-    MENU.map(g=>(g.t?`<div class="grp">${g.t}</div>`:'') + g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')).join('');
+  document.getElementById('nav').innerHTML = `<div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'自社名は「自社情報」で')}</small></div></div>` +
+    MENU.map(g=>(g.t?`<div class="grp">${g.t}</div>`:'') + g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ico">${ICO[k]||'•'}</span>${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')).join('');
   const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t ? w.g.t : wa(today());
   document.getElementById('app').innerHTML = VIEWS[tab]();
   drawFkeys();
@@ -328,7 +406,7 @@ VIEWS.home = () => {
   const recent=[...S.slips].sort((a,b)=>b.no-a.no).slice(0,6);
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   return `
-  <div class="hello"><h2>今日やること</h2><button class="w" onclick="sample()">サンプルを入れる</button></div>
+  <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2><button class="w sm" onclick="sample()">練習用のデータを入れる</button></div>
   <div class="flow"><button onclick="go('slip')"><em>1</em>売上伝票</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
   <div class="two">
     <div class="card"><h2>やり残し</h2><div class="todo">
@@ -350,9 +428,9 @@ VIEWS.home = () => {
   </div>
   <div class="card"><h2>最近の売上伝票</h2>
     <table><tr><th>伝票番号</th><th>売上日</th><th>得意先</th><th class="n">金額（税抜）</th><th>状態</th></tr>
-    ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。右上の「サンプルを入れる」で見本が入ります。</td></tr>'}
+    ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「売上伝票」から入れてください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
     </table></div>
-  <div class="warn"><b>これは試しに触ってもらうための見本です。</b>実際の取引先や金額は入れないでください。データはこのパソコンのブラウザの中にだけ保存され、ネットには送られません（同じファイルを2つの画面で同時に開かないでください）。本番に使うかどうかは、税理士さん・JDLの販売店と相談してから決めます。</div>`;
+  <div class="warn"><b>データの置き場所：</b>このパソコンのこのブラウザの中にだけ保存され、ネットには送られません。ほかのパソコンとは共有されないので、<b>月に1回は「控え（バックアップ）」でファイルに保存</b>してください。同じ画面を2つのタブで同時に開かないでください。</div>`;
 };
 
 // ---------- 売上伝票（日次） ----------
@@ -450,7 +528,7 @@ function saveSlip(andPrint){
   if(!lines.length){ setErr('商品コード（または商品名）と数量を、1行以上入れてください'); return; }
   const lt=lockedTo(draft.customerId);
   if(isCredit(draft) && lt && bd(draft)<=lt){ setErr(`この得意先は ${wa(lt)} まで請求書を発行済みです。請求日をそれより後にしてください。`); return; }
-  if(isCredit(draft) && cust(draft.customerId).closingDay===-1){ setErr('締日が「都度」の得意先は、この見本では「現金売上」で入れてください（都度の請求書は準備中です）。'); return; }
+  if(isCredit(draft) && cust(draft.customerId).closingDay===-1){ setErr('締日が「都度」の得意先は、今の版では「現金売上」で入れてください（都度の請求書は準備中です）。'); return; }
   const c=cust(draft.customerId);
   let s;
   if(draft.id && S.slips.find(x=>x.id===draft.id)){ s=S.slips.find(x=>x.id===draft.id); if(slipLocked(s)){ alert('締め済みの伝票は直せません'); return; }
@@ -566,7 +644,7 @@ VIEWS.bill = () => {
     </div>
     <p><button class="w" onclick="bf.preview=true;render()">表示（発行前に確認）</button>
     ${bf.preview?`<button class="b" onclick="runBill()">確定（発行して印刷）</button>`:''}</p>
-    <p class="note">「都度」の得意先は締めの対象外です（この見本では都度は現金売上のみ）。メールで送る得意先は、発行後に「請求一覧」からメールの下書きを作れます。発行すると、その期間の売上伝票・入金伝票は直せなくなります（請求書と数字がずれないように）。</p>
+    <p class="note">「都度」の得意先は締めの対象外です（今の版では都度は現金売上のみ）。メールで送る得意先は、発行後に「請求一覧」からメールの下書きを作れます。発行すると、その期間の売上伝票・入金伝票は直せなくなります（請求書と数字がずれないように）。</p>
   </div>
   ${bf.preview?`<div class="card"><h2>発行する請求書（${T.filter(t=>!t.skip).length}件）</h2>
     <table><tr><th>コード</th><th>得意先名</th><th class="n">前回請求額</th><th class="n">入金額</th><th class="n">繰越金額</th><th class="n">御買上額</th><th class="n">消費税額等</th><th class="n">今回請求額</th><th></th></tr>
@@ -616,7 +694,7 @@ function sendPanel(i){ const s=sentOf(i); const c=cust(i.customerId); const emai
     <div class="acts">${email?`<button class="w" onclick="mailInv('${i.id}')">メールの下書きを作る</button>`:'<span class="note">メールアドレスは「共有マスター」で登録できます</span>'}
     <button class="w" onclick="setSent('${i.id}','送付済')">送付済にする</button><button class="w" onclick="setSent('${i.id}','受領確認済')">先方の確認済にする</button>
     ${s.state!=='未送付'?`<button class="x nof" onclick="setSent('${i.id}','未送付')">未送付に戻す</button>`:''}</div>
-    <p class="note" style="margin:6px 0 0">メールには請求書のPDFを手で添付します（「印刷」→ 送り先で「PDFに保存」）。相手の会社にWebで受け取りの承認ボタンを押してもらう仕組みは、この見本では作れません（インターネット上で動く仕組みが必要です）。</p></div>`; }
+    <p class="note" style="margin:6px 0 0">メールには請求書のPDFを手で添付します（「印刷」→ 送り先で「PDFに保存」）。相手の会社にWebで受け取りの承認ボタンを押してもらう仕組みは、今の版ではできません（インターネット上で動く仕組みが必要です）。</p></div>`; }
 function setSent(id,st){ const i=S.invoices.find(x=>x.id===id); const s=sentOf(i); s.state=st; if(st==='送付済'){ s.at=s.at||today(); } if(st==='受領確認済'){ s.at=s.at||today(); s.ok=today(); } if(st==='未送付'){ s.at=''; s.ok=''; } i.sent=s; save(); render(); }
 function mailInv(id){ const i=S.invoices.find(x=>x.id===id); const c=cust(i.customerId); const co=i.snap.company; const to=c.email||i.snap.email;
   const sub=`【請求書】${waM(i.month)}分（${co.name||''}）`;
@@ -816,7 +894,7 @@ VIEWS.company = () => { const c=S.company; const f=(k,l,w=260)=>`<label>${l}<inp
   return `<div class="card"><h2>自社情報（伝票・請求書に印刷されます）</h2>
   ${f('name','会社名',300)}${f('zip','郵便番号',110)}${f('address','住所',360)}${f('tel','電話',160)}${f('fax','FAX',160)}${f('regno','登録番号（T＋13けた）',200)}${f('bank','振込先',360)}
   <label>消費税の端数<select class="nof" onchange="S.company.rounding=this.value;save()"><option value="floor" ${c.rounding==='floor'?'selected':''}>切り捨て</option><option value="round" ${c.rounding==='round'?'selected':''}>四捨五入</option><option value="ceil" ${c.rounding==='ceil'?'selected':''}>切り上げ</option></select></label>
-  <p class="note">インボイス（適格請求書）にするには、登録番号・税率ごとの合計と消費税額などが必要です。この見本は請求書と（伝票単位のときは）納品書に税率ごとの金額と税額を出していますが、書き方が足りているか、特に「伝票単位」の得意先の扱いは、本番前に税理士さんに確認します。</p></div>`; };
+  <p class="note">インボイス（適格請求書）にするには、登録番号・税率ごとの合計と消費税額などが必要です。この画面は請求書と（伝票単位のときは）納品書に税率ごとの金額と税額を出していますが、書き方が足りているか、特に「伝票単位」の得意先の扱いは、本番前に税理士さんに確認します。</p></div>`; };
 VIEWS.env = () => `<div class="card"><h2>控え（バックアップ）</h2>
   <p class="note">データはこのパソコンのこのブラウザの中にだけあります。パソコンが壊れると消えるので、控えのファイルを保存してください。</p>
   <button class="b" onclick="backup()">控えのファイルを保存</button>
