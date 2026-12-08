@@ -2,7 +2,7 @@
 
 見本のデータだけで動く、販売管理のお試し版です。
 
-- 開く場所：https://guobugongtian-glitch.github.io/hanbai-kanri/
+- 開く場所：https://chiharusugaisatte-debug.github.io/hanbai-kanri/
 - データは、開いたパソコンのブラウザの中にだけ保存されます（インターネットには送られません）。
 - **本番の取引先・金額はまだ入れないでください。** 本番に使うかどうかは、税理士さん・JDLの販売店と相談してから決めます。
 
