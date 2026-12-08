@@ -289,6 +289,85 @@ body[data-theme=b] .code{width:124px}
 body[data-theme=b] button.w.sm{font-size:14px;padding:6px 12px;border-width:1px}
 body[data-theme=b] .toolbar input,body[data-theme=b] .toolbar select,body[data-theme=b] .toolbar button{min-height:48px}
 
+
+/* ================= 画面の並びの作り直し（Pinterestの実例から） ================= */
+body,body[data-theme=b]{display:block}
+nav{position:sticky;top:0;z-index:20;height:auto;width:auto;padding:0;background:var(--panel);border-bottom:1px solid var(--line);overflow:visible}
+.topbar{display:flex;align-items:center;gap:18px;padding:10px 28px;max-width:1400px;margin:0 auto}
+.topbar .brand{padding:0;margin:0;border:0}
+.topbar .brand b{color:var(--ink)} .topbar .brand small{color:var(--sub)}
+.pills{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:99px;margin-left:10px}
+.pills button{margin:0;width:auto;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--sub);padding:8px 20px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.pills button:hover{color:var(--ink)}
+.pills button.on{background:var(--acc);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 35%,transparent)}
+.topr{margin-left:auto;display:flex;gap:10px;align-items:center}
+.subtabs{display:flex;gap:2px;padding:0 28px;max-width:1400px;margin:0 auto;overflow-x:auto}
+.subtabs button{margin:0;width:auto;border:0;background:none;font:inherit;font-size:14px;color:var(--sub);padding:10px 16px;border-bottom:3px solid transparent;border-radius:0;cursor:pointer;white-space:nowrap;font-weight:600;display:flex;gap:6px;align-items:center}
+.subtabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.subtabs .soon{font-size:10px;color:var(--sub);background:var(--bg);border-radius:99px;padding:1px 7px}
+header{position:static;height:auto;background:none;border:0;padding:22px 28px 0;max-width:1400px;margin:0 auto}
+header h1{font-size:26px;font-weight:800}
+header>.jump,header>.theme{display:none}
+main{max-width:1400px;margin:0 auto;padding:16px 28px 100px}
+#fkeys{margin-left:0}
+[data-theme=a]{--bg:#f3f5f9}
+.card{border-radius:18px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.04)}
+.hello{border-radius:20px}
+.stat{border-radius:18px;border-top:0;position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--acc)}
+.grid .stat:nth-child(2)::before{background:#0ea5a4}
+.grid .stat:nth-child(3)::before{background:#f59e0b}
+/* 前の得意先でもう一度 */
+.again{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.again button{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto auto;gap:2px 12px;text-align:left;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;color:var(--ink)}
+.again button:hover{border-color:var(--acc);background:var(--accSoft)}
+.again .av{grid-row:1/4}
+.again b{font-size:14px} .again small{color:var(--sub);font-size:12px} .again em{font-style:normal;color:var(--acc);font-weight:700;font-size:12.5px}
+.av{width:44px;height:44px;border-radius:12px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:17px}
+/* 請求一覧：タブ＋左一覧・右の中身 */
+.listhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:14px}
+.listhead label{margin:0}
+.ftabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;flex-wrap:wrap}
+.ftabs button{border:0;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--sub);padding:7px 12px;border-radius:9px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.ftabs button span{background:var(--bg);border-radius:99px;padding:0 8px;font-size:12px;color:var(--sub)}
+.ftabs button.on{background:var(--accSoft);color:var(--acc)} .ftabs button.on span{background:var(--acc);color:#fff}
+.ftabs button.red span{background:#fdecea;color:var(--ng)}
+.md{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.md{grid-template-columns:1fr}}
+.mdlist{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px;display:grid;gap:4px;position:sticky;top:130px;max-height:calc(100vh - 150px);overflow:auto}
+.mdlist button{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;font:inherit;border:1px solid transparent;background:none;border-radius:12px;padding:10px;cursor:pointer;color:var(--ink)}
+.mdlist button:hover{background:var(--bg)}
+.mdlist button.on{background:var(--accSoft);border-color:color-mix(in srgb,var(--acc) 35%,transparent)}
+.mdlist .mid{min-width:0} .mdlist .mid b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .mdlist small{color:var(--sub);font-size:12px}
+.mdlist .rt{display:grid;justify-items:end;gap:4px} .mdlist .rt b{font-size:15px;font-variant-numeric:tabular-nums}
+.chip.ng{background:#fdecea;color:var(--ng)}
+.stepper{display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0 18px;position:relative}
+.stepper div{display:grid;justify-items:center;text-align:center;gap:2px;position:relative}
+.stepper div::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.stepper div:first-child::before{display:none}
+.stepper div.on::before{background:var(--acc)}
+.stepper i{width:24px;height:24px;border-radius:50%;background:var(--panel);border:3px solid var(--line);z-index:1}
+.stepper div.on i{background:var(--acc);border-color:var(--acc);box-shadow:0 0 0 4px var(--accSoft)}
+.stepper b{font-size:13px;margin-top:4px} .stepper small{font-size:11.5px;color:var(--sub)}
+.sumrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}
+@media(max-width:1200px){.sumrow{grid-template-columns:repeat(3,1fr)}}
+.sumrow div{background:var(--bg);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.sumrow span{font-size:11.5px;color:var(--sub);font-weight:600} .sumrow b{font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.sumrow .tot{background:var(--acc);color:#fff} .sumrow .tot span{color:rgba(255,255,255,.85)} .sumrow .tot b{font-size:18px}
+/* 売上伝票：左で入力・右で仕上がり */
+@media(min-width:1150px){.slipgrid{grid-template-columns:minmax(0,1fr) 400px}.pv{display:block;position:sticky;top:130px}}
+nav .subtabs button.on,nav .subtabs button:hover{background:none;box-shadow:none;color:var(--acc)}
+nav .subtabs button{margin:0;width:auto}
+.listhead{align-items:center}.listhead label{flex-direction:row;align-items:center;gap:8px}
+/* 大きい文字の案 */
+body[data-theme=b] .pills button{font-size:17px;padding:10px 22px}
+body[data-theme=b] .subtabs button{font-size:16px;padding:12px 18px}
+body[data-theme=b] header h1{font-size:30px}
+body[data-theme=b] header{border:0;height:auto}
+body[data-theme=b] nav{border-right:0;border-bottom:2px solid var(--line)}
+body[data-theme=b] .mdlist .mid b{font-size:16px}
+@media(max-width:1100px){.topbar{flex-wrap:wrap;padding:10px 16px}.pills{margin-left:0;order:3;width:100%;overflow-x:auto}.subtabs,header,main{padding-left:16px;padding-right:16px}}
+
 @media print{ .page{page-break-after:always} .page:last-child{page-break-after:auto} .toast{display:none} }
 </style>
 </head>
@@ -379,21 +458,27 @@ function calcInvoice(cid, to, mode){
 // ============ 画面の切りかえ ============
 const ICO={home:'⌂',est:'✎',ord:'☰',slip:'✚',issue:'⎙',pay:'¥',bill:'✉',billList:'▤',ar:'▥',due:'◷',ledger:'❏',daily:'▦',anl:'↗',link:'⇄',carry:'↻',master:'◉',import:'⇩',company:'⌂',env:'⛁'};
 const MENU = [
-  {t:'',items:[['home','ホーム']]},
-  {t:'日次',items:[['est','見積書',1],['ord','受注伝票',1],['slip','売上伝票'],['issue','伝票発行'],['pay','入金伝票']]},
-  {t:'月次',items:[['bill','請求発行'],['billList','請求一覧'],['ar','売掛管理'],['due','入金予定'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
-  {t:'管理',items:[['link','会計連動',1],['carry','次期繰越',1],['master','共有マスター'],['import','データの取り込み'],['company','自社情報'],['env','控え（バックアップ）']]}
+  {t:'ホーム',items:[['home','ホーム']]},
+  {t:'売上',items:[['slip','売上伝票'],['issue','伝票発行（納品書）'],['est','見積書',1],['ord','受注伝票',1]]},
+  {t:'入金',items:[['pay','入金伝票'],['due','入金予定']]},
+  {t:'請求',items:[['bill','請求書を発行'],['billList','請求一覧・送付']]},
+  {t:'帳簿',items:[['ar','売掛管理'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
+  {t:'設定',items:[['master','得意先・商品'],['import','データの取り込み'],['company','自社情報'],['env','控え（バックアップ）'],['link','会計連動',1],['carry','次期繰越',1]]}
 ];
 const JUMP = {'0':'home','1':'slip','101':'est','102':'ord','103':'slip','104':'issue','3':'pay','4':'bill','8':'master','9':'env'};
 let tab='home';
-function go(t){ tab=t; formErr=''; render(); window.scrollTo(0,0); }
+function go(t){ if(t==='slip' && tab!=='slip' && draft && draft.id) newDraft(); tab=t; formErr=''; render(); window.scrollTo(0,0); }
 function where(){ for(const g of MENU) for(const it of g.items) if(it[0]===tab) return {g,it}; return {g:MENU[0],it:MENU[0].items[0]}; }
 function setTheme(t){ document.body.dataset.theme=t; localStorage.setItem(KEY+'-theme',t); const a=document.getElementById('thA'), b=document.getElementById('thB'); if(a){ a.className=t==='a'?'on':''; b.className=t==='b'?'on':''; } }
 function doJump(v){ v=String(v).replace(/[^0-9]/g,''); const k=JUMP[v]; const j=document.getElementById('jump'); if(k){ go(k); j.value=''; j.blur(); } else alert('その番号のメニューはありません（使える番号：103 売上伝票・104 伝票発行・3 入金伝票・4 請求発行・8 共有マスター・9 控え）'); }
 function render(){
-  document.getElementById('nav').innerHTML = `<div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'自社名は「自社情報」で')}</small></div></div>` +
-    MENU.map(g=>(g.t?`<div class="grp">${g.t}</div>`:'') + g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')"><span class="ico">${ICO[k]||'•'}</span>${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')).join('');
-  const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t ? w.g.t : wa(today());
+  const cw=where();
+  document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><b>販売管理</b><small>${esc(S.company.name||'自社名は「自社情報」で')}</small></div></div>
+    <div class="pills">${MENU.map(g=>`<button class="${g===cw.g?'on':''}" onclick="go('${g.items[0][0]}')">${g.t}</button>`).join('')}</div>
+    <div class="topr" id="topr"></div></div>` +
+    (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
+  try{ const tr=document.getElementById('topr'); if(!window._jt){ const hj=document.querySelector('header .jump'), ht=document.querySelector('header .theme'); if(hj&&ht) window._jt=[hj,ht]; } if(tr&&tr.append&&window._jt) tr.append(...window._jt); }catch(e){}
+  const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
   document.getElementById('app').innerHTML = VIEWS[tab]();
   drawFkeys();
   if(wantFocus!==null){ const n=wantFocus; wantFocus=null; focusIdx(n); }
@@ -439,6 +524,7 @@ VIEWS.home = () => {
         <div class="bars">${days.map(x=>`<div class="${x.v?'has':''}" style="height:${Math.max(3,x.v/max*100)}%" title="${x.d}日 ${yen(x.v)}円"><span>${x.d}</span></div>`).join('')}</div><div style="height:18px"></div></div>
     </div>
   </div>
+  ${(()=>{ const seen={}, rc=[]; [...S.slips].sort((a,b)=>b.no-a.no).forEach(x=>{ if(!seen[x.customerId] && rc.length<4){ seen[x.customerId]=1; rc.push(x); } }); return rc.length?`<div class="card"><h2>前の得意先で、売上伝票をもう1枚</h2><div class="again">${rc.map(x=>{ const cu=cust(x.customerId); return `<button onclick="newDraft('${cu.id}');go('slip')"><span class="av">${esc((cu.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span><b>${esc(cu.name)}</b><small>前回 ${waS(x.date)}・${yen(slipNet(x))}円</small><em>＋ 新しい伝票</em></button>`; }).join('')}</div></div>`:''; })()}
   <div class="card"><h2>最近の売上伝票</h2>
     <table><tr><th>伝票番号</th><th>売上日</th><th>得意先</th><th class="n">金額（税抜）</th><th>状態</th></tr>
     ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「売上伝票」から入れてください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
@@ -677,24 +763,43 @@ function runBill(){
 
 // ---------- 請求一覧（月次） ----------
 let blMonth=null, blOpen=null;
+let blFilter='すべて';
+function invPay(i){ const L=dueList().filter(d=>d.inv.id===i.id && d.label!=='開始残高の残り'); const d=L[0]; if(!d) return {rest:0,due:''}; return {rest:d.rest,due:d.due,got:d.got,amt:d.amt}; }
+function invState(i){ const p=invPay(i), s=sentOf(i).state; if(p.amt>0 && p.rest<=0) return '入金済'; if(p.rest>0 && p.due<today()) return '期日すぎ'; return s==='受領確認済'?'確認済':s==='送付済'?'送付済':'未送付'; }
+const ST_CHIP={'未送付':'gray','送付済':'blue','確認済':'blue','入金済':'ok','期日すぎ':'ng'};
 VIEWS.billList = () => {
   const months=[...new Set(S.invoices.map(i=>i.month))].sort().reverse();
   if(!blMonth || !months.includes(blMonth)) blMonth=months[0]||'';
-  const list=S.invoices.filter(i=>i.month===blMonth).sort((a,b)=>a.snap.code<b.snap.code?-1:1);
+  const all=S.invoices.filter(i=>i.month===blMonth).sort((a,b)=>a.snap.code<b.snap.code?-1:1);
+  const F=['すべて','未送付','送付済','確認済','入金済','期日すぎ'];
+  const cnt=f=>f==='すべて'?all.length:all.filter(i=>invState(i)===f).length;
+  const list=blFilter==='すべて'?all:all.filter(i=>invState(i)===blFilter);
+  if(!blOpen || !list.find(i=>i.id===blOpen)) blOpen=list[0]?list[0].id:null;
   const op = blOpen && S.invoices.find(i=>i.id===blOpen);
-  return `<div class="card"><h2>請求一覧</h2>
-    <label>請求月<select class="nof" onchange="blMonth=this.value;blOpen=null;render()">${months.map(m=>`<option value="${m}" ${m===blMonth?'selected':''}>${waM(m)}</option>`).join('')||'<option>まだ発行していません</option>'}</select></label>
-    <table><tr><th>請求</th><th>コード</th><th>得意先名</th><th>締日</th><th class="n">前回請求額</th><th class="n">入金額</th><th class="n">調整額</th><th class="n">繰越金額</th><th class="n">御買上額</th><th class="n">消費税額等</th><th class="n">今回請求額</th><th>送付</th></tr>
-    ${list.map(i=>`<tr class="click ${blOpen===i.id?'sel':''}" onclick="blOpen='${i.id}';render()"><td><span class="chip ok">済</span></td><td>${i.snap.code}</td><td>${esc(i.snap.name)}</td><td>${waS(i.periodTo)}</td><td class="n">${yen(i.prev)}</td><td class="n">${yen(i.paid)}</td><td class="n">${yen(i.adjust)}</td><td class="n">${yen(i.carry)}</td><td class="n">${yen(i.sales)}</td><td class="n">${yen(i.tax)}</td><td class="n"><b>${yen(i.total)}</b></td><td>${sentChip(i)}</td></tr>`).join('')||'<tr><td colspan="12" class="note">まだありません</td></tr>'}
-    </table></div>
-  ${op?invDetail(op):''}`;
+  if(!months.length) return `<div class="card soonbox"><b>まだ請求書を発行していません</b>「請求書を発行」で締めると、ここに並びます。<br><br><button class="b" onclick="go('bill')">請求書を発行する</button></div>`;
+  return `<div class="listhead"><label>請求月<select class="nof" onchange="blMonth=this.value;blOpen=null;render()">${months.map(m=>`<option value="${m}" ${m===blMonth?'selected':''}>${waM(m)}</option>`).join('')}</select></label>
+    <div class="ftabs">${F.map(f=>`<button class="${f===blFilter?'on':''} ${f==='期日すぎ'&&cnt(f)?'red':''}" onclick="blFilter='${f}';blOpen=null;render()">${f}<span>${cnt(f)}</span></button>`).join('')}</div>
+    <span style="flex:1"></span><button class="w" onclick="printInvoices(${JSON.stringify(list.map(i=>i.id)).replace(/"/g,"'")})">この一覧をまとめて印刷</button></div>
+  <div class="md">
+    <div class="mdlist">${list.map(i=>{ const st=invState(i); return `<button class="${blOpen===i.id?'on':''}" onclick="blOpen='${i.id}';render()">
+      <span class="av">${esc((i.snap.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span>
+      <span class="mid"><b>${esc(i.snap.name)}</b><small>${i.snap.code}・${waS(i.periodTo)}締め</small></span>
+      <span class="rt"><b>${yen(i.total)}</b><span class="chip ${ST_CHIP[st]}">${st}</span></span></button>`; }).join('')||'<p class="note" style="padding:20px">この状態の請求書はありません</p>'}</div>
+    <div class="mddetail">${op?invDetail(op):''}</div>
+  </div>`;
 };
+function payStepper(i){ const s=sentOf(i), p=invPay(i);
+  const st=[['発行',wa(i.issueDate||i.periodTo),true],['送付',s.at?wa(s.at):'まだ',!!s.at],['先方の確認',s.ok?wa(s.ok):'まだ',!!s.ok],['入金',p.amt>0&&p.rest<=0?'済':(p.due?'予定 '+wa(p.due):'—'),p.amt>0&&p.rest<=0]];
+  return `<div class="stepper">${st.map(([t,d,on])=>`<div class="${on?'on':''}"><i></i><b>${t}</b><small>${d}</small></div>`).join('')}</div>`; }
 function invDetail(i){
   const slips=S.slips.filter(s=>i.slipIds.includes(s.id)).sort((a,b)=>a.date===b.date?a.no-b.no:(a.date<b.date?-1:1));
   const isLast = lastInvoice(i.customerId)?.id===i.id;
   return `<div class="card"><div class="toolbar" style="margin:0 0 12px"><h2 style="margin:0">【${i.snap.code}】${esc(i.snap.name)}　<span class="note">請求期間 ${wa(i.periodFrom)}〜${wa(i.periodTo)}</span></h2><span style="flex:1"></span>
     <button class="w" onclick="printInvoices(['${i.id}'])">印刷</button>${isLast?`<button class="w danger" onclick="undoInv('${i.id}')">発行の取り消し</button>`:''}</div>
+    ${payStepper(i)}
+    <div class="sumrow"><div><span>前回請求額</span><b>${yen(i.prev)}</b></div><div><span>入金額</span><b>${yen(i.paid)}</b></div><div><span>繰越金額</span><b>${yen(i.carry)}</b></div><div><span>御買上額</span><b>${yen(i.sales)}</b></div><div><span>消費税額等</span><b>${yen(i.tax)}</b></div><div class="tot"><span>今回請求額</span><b>${yen(i.total)}</b></div></div>
     ${sendPanel(i)}
+    <h3>明細</h3>
     <table><tr><th>月日</th><th>伝票番号</th><th>商品名</th><th class="n">数量</th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区</th></tr>
     ${slips.map(s=>s.lines.map(l=>`<tr><td>${waS(s.date).replace(/^R\d+\./,'')}</td><td>${s.no}</td><td>${esc(l.name)}</td><td class="n">${fp(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${fp(l.price)}</td><td class="n">${yen(lineAmt(l))}</td><td>${l.taxRate}%</td></tr>`).join('')).join('')||'<tr><td colspan="8" class="note">期間内の売上はありません</td></tr>'}</table></div>`;
 }
@@ -965,6 +1070,7 @@ document.addEventListener('keydown', e=>{
 
 // ============ サンプル ============
 function sample(){
+  if(S.customers.some(c=>c.code==='000101' && /見本/.test(c.name))){ toast('練習用のデータはもう入っています'); go('home'); return; }
   if(S.customers.length && !confirm('今のデータにサンプルを足します。よろしいですか？')) return;
   const t=today(); const y=+t.slice(0,4), m=+t.slice(5,7); const ym=`${y}-${pad2(m)}`; const pmY=m===1?y-1:y, pmM=m===1?12:m-1; const pym=`${pmY}-${pad2(pmM)}`;
   if(!S.company.name) Object.assign(S.company,{name:'（見本）〇〇スプリング株式会社',zip:'000-0000',address:'茨城県〇〇市〇〇 1-2-3',tel:'0000-00-0000',fax:'0000-00-0001',regno:'T0000000000000',bank:'〇〇銀行 〇〇支店 普通 0000000'});
