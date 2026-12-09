@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2563eb">
@@ -516,7 +518,7 @@ async function afterLogin(){
 }
 async function doLogout(){ if(!confirm('ログアウトしますか？')) return; await CL.sb.auth.signOut(); localStorage.removeItem(KEY); location.reload(); }
 function cloudStart(){
-  const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'; sc.integrity='sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV'; sc.crossOrigin='anonymous'; sc.referrerPolicy='no-referrer';
   sc.onload=async ()=>{ CL.sb=window.supabase.createClient(CLOUD.url, CLOUD.key); const { data } = await CL.sb.auth.getSession(); if(data && data.session){ CL.user=data.session.user; afterLogin(); } else loginView(''); };
   sc.onerror=()=>loginView('インターネットにつながっていないようです。つながってから開き直してください。');
   document.head.appendChild(sc); loginView('');
@@ -797,7 +799,7 @@ VIEWS.pay = () => {
   const recent=[...S.payments].sort((a,b)=>b.no-a.no).slice(0,30);
   const noteCell = k => k==='小切手'?`小切手No <input class="nof" style="width:110px" value="${esc(pd.notes.小切手)}" onchange="pd.notes.小切手=this.value">`
     : k==='振込'?`銀行 <input class="nof" style="width:180px" value="${esc(pd.notes.振込)}" onchange="pd.notes.振込=this.value">`
-    : k==='手形'?`手形No <input class="nof" style="width:90px" value="${esc(pd.notes.手形No)}" onchange="pd.notes.手形No=this.value"> 期日 <input type="date" class="nof" value="${pd.notes.手形期日}" onchange="pd.notes.手形期日=this.value">`
+    : k==='手形'?`手形No <input class="nof" style="width:90px" value="${esc(pd.notes.手形No)}" onchange="pd.notes.手形No=this.value"> 期日 <input type="date" class="nof" value="${esc(pd.notes.手形期日)}" onchange="pd.notes.手形期日=this.value">`
     : k==='振込手数料'?`<span class="note">先方が差し引いた分（当方負担）</span>` : '';
   return `
   <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button><span style="flex:1"></span><button class="b" onclick="savePay()">登録 <kbd>F12</kbd></button></div>
@@ -877,7 +879,7 @@ VIEWS.bill = () => {
   </div>
   ${bf.preview?`<div class="card"><h2>発行する請求書（${T.filter(t=>!t.skip).length}件）</h2>
     <table><tr><th>コード</th><th>得意先名</th><th class="n">前回請求額</th><th class="n">入金額</th><th class="n">繰越金額</th><th class="n">御買上額</th><th class="n">消費税額等</th><th class="n">今回請求額</th><th></th></tr>
-    ${T.map(({c,v,skip})=>`<tr class="${skip?'dim':''}"><td>${c.code}</td><td>${esc(c.name)}</td><td class="n">${yen(v.prev)}</td><td class="n">${yen(v.paid)}</td><td class="n">${yen(v.carry)}</td><td class="n">${yen(v.sales)}</td><td class="n">${yen(v.tax)}</td><td class="n"><b>${yen(v.total)}</b></td><td>${skip?`<span class="note">${skip}</span>`:'<span class="chip ok">発行</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="note">この締日の得意先がありません</td></tr>'}
+    ${T.map(({c,v,skip})=>`<tr class="${skip?'dim':''}"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="n">${yen(v.prev)}</td><td class="n">${yen(v.paid)}</td><td class="n">${yen(v.carry)}</td><td class="n">${yen(v.sales)}</td><td class="n">${yen(v.tax)}</td><td class="n"><b>${yen(v.total)}</b></td><td>${skip?`<span class="note">${skip}</span>`:'<span class="chip ok">発行</span>'}</td></tr>`).join('')||'<tr><td colspan="9" class="note">この締日の得意先がありません</td></tr>'}
     </table></div>`:''}`;
 };
 function runBill(){
@@ -913,7 +915,7 @@ VIEWS.billList = () => {
   <div class="md">
     <div class="mdlist">${list.map(i=>{ const st=invState(i); return `<button class="${blOpen===i.id?'on':''}" onclick="blOpen='${i.id}';render()">
       <span class="av">${esc((i.snap.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span>
-      <span class="mid"><b>${esc(i.snap.name)}</b><small>${i.snap.code}・${waS(i.periodTo)}締め</small></span>
+      <span class="mid"><b>${esc(i.snap.name)}</b><small>${esc(i.snap.code)}・${waS(i.periodTo)}締め</small></span>
       <span class="rt"><b>${yen(i.total)}</b><span class="chip ${ST_CHIP[st]}">${st}</span></span></button>`; }).join('')||'<p class="note" style="padding:20px">この状態の請求書はありません</p>'}</div>
     <div class="mddetail">${op?invDetail(op):''}</div>
   </div>`;
@@ -924,7 +926,7 @@ function payStepper(i){ const s=sentOf(i), p=invPay(i);
 function invDetail(i){
   const slips=S.slips.filter(s=>i.slipIds.includes(s.id)).sort((a,b)=>a.date===b.date?a.no-b.no:(a.date<b.date?-1:1));
   const isLast = lastInvoice(i.customerId)?.id===i.id;
-  return `<div class="card"><div class="toolbar" style="margin:0 0 12px"><h2 style="margin:0">【${i.snap.code}】${esc(i.snap.name)}　<span class="note">請求期間 ${wa(i.periodFrom)}〜${wa(i.periodTo)}</span></h2><span style="flex:1"></span>
+  return `<div class="card"><div class="toolbar" style="margin:0 0 12px"><h2 style="margin:0">【${esc(i.snap.code)}】${esc(i.snap.name)}　<span class="note">請求期間 ${wa(i.periodFrom)}〜${wa(i.periodTo)}</span></h2><span style="flex:1"></span>
     <button class="w" onclick="printInvoices(['${i.id}'])">印刷</button>${isLast?`<button class="w danger" onclick="undoInv('${i.id}')">発行の取り消し</button>`:''}</div>
     ${payStepper(i)}
     <div class="sumrow"><div><span>前回請求額</span><b>${yen(i.prev)}</b></div><div><span>入金額</span><b>${yen(i.paid)}</b></div><div><span>繰越金額</span><b>${yen(i.carry)}</b></div><div><span>御買上額</span><b>${yen(i.sales)}</b></div><div><span>消費税額等</span><b>${yen(i.tax)}</b></div><div class="tot"><span>今回請求額</span><b>${yen(i.total)}</b></div></div>
@@ -960,7 +962,7 @@ VIEWS.ar = () => {
   const rows=S.customers.slice().sort((a,b)=>a.code<b.code?-1:1).map(c=>{ const ev=events(c.id).filter(e=>e.date>=from&&e.date<=to);
     const a=balanceAt(c.id,prevEnd), b=ev.filter(e=>e.type==='slip').reduce((x,e)=>x+e.amt,0), t=ev.filter(e=>e.type==='stax'||e.type==='itax').reduce((x,e)=>x+e.amt,0), p=-ev.filter(e=>e.type==='pay').reduce((x,e)=>x+e.amt,0), e=balanceAt(c.id,to);
     if(!a&&!b&&!t&&!p&&!e) return ''; T.a+=a;T.b+=b;T.c+=t;T.d+=p;T.e+=e;
-    return `<tr class="click" onclick="ledC='${c.id}';go('ledger')"><td>${c.code}</td><td>${esc(c.name)}</td><td class="n">${yen(a)}</td><td class="n">${yen(b)}</td><td class="n">${yen(t)}</td><td class="n">${yen(p)}</td><td class="n"><b>${yen(e)}</b></td></tr>`; }).join('');
+    return `<tr class="click" onclick="ledC='${c.id}';go('ledger')"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="n">${yen(a)}</td><td class="n">${yen(b)}</td><td class="n">${yen(t)}</td><td class="n">${yen(p)}</td><td class="n"><b>${yen(e)}</b></td></tr>`; }).join('');
   return `<div class="card"><h2>売掛管理</h2><label>月<input type="month" class="nof" value="${arMonth}" onchange="arMonth=this.value;render()"><span class="wa">${waM(arMonth).replace('度','')}</span></label>
   <table><tr><th>コード</th><th>得意先名</th><th class="n">前月残高</th><th class="n">売上（税抜）</th><th class="n">消費税</th><th class="n">入金</th><th class="n">当月残高</th></tr>
   ${rows||'<tr><td colspan="7" class="note">この月の動きはありません</td></tr>'}
@@ -983,7 +985,7 @@ function dueList(){
 }
 VIEWS.due = () => { const L=dueList();
   return `<div class="card"><h2>入金予定</h2><table><tr><th>入金予定日</th><th>コード</th><th>得意先名</th><th>請求月</th><th>入金方法</th><th class="n">今回発生額</th><th class="n">入金済</th><th class="n">残り</th><th></th></tr>
-  ${L.map(d=>{ const c=cust(d.inv.customerId); return `<tr><td>${wa(d.due)}</td><td>${d.inv.snap.code}</td><td>${esc(d.inv.snap.name)}</td><td>${d.label}</td><td>${esc(c.payMethod||'振込')}</td><td class="n">${yen(d.amt)}</td><td class="n">${yen(d.got)}</td><td class="n"><b>${yen(d.rest)}</b></td><td>${d.rest?(d.due<today()?'<span class="chip ng">期日すぎ</span>':'<span class="chip wait">予定</span>'):'<span class="chip ok">入金済</span>'}</td></tr>`; }).join('')||'<tr><td colspan="9" class="note">請求書を発行すると、ここに入金予定が出ます</td></tr>'}
+  ${L.map(d=>{ const c=cust(d.inv.customerId); return `<tr><td>${wa(d.due)}</td><td>${esc(d.inv.snap.code)}</td><td>${esc(d.inv.snap.name)}</td><td>${d.label}</td><td>${esc(c.payMethod||'振込')}</td><td class="n">${yen(d.amt)}</td><td class="n">${yen(d.got)}</td><td class="n"><b>${yen(d.rest)}</b></td><td>${d.rest?(d.due<today()?'<span class="chip ng">期日すぎ</span>':'<span class="chip wait">予定</span>'):'<span class="chip ok">入金済</span>'}</td></tr>`; }).join('')||'<tr><td colspan="9" class="note">請求書を発行すると、ここに入金予定が出ます</td></tr>'}
   </table><p class="note">入金予定日は、得意先マスターの「決済日」（例：1ヶ月後の末日）から計算します。入金は古い請求から順に当てて「残り」を出します（今回発生額＝その月の御買上＋消費税）。</p></div>`; };
 
 // ---------- 得意先元帳（月次） ----------
@@ -999,7 +1001,7 @@ VIEWS.ledger = () => {
     else rows.push(`<tr><td>${waS(e.date)}</td><td>入${e.p.no}</td><td>入金（${PAYROWS.filter(k=>+e.p.rows[k]).join('・')}）</td><td></td><td></td><td></td><td class="n">${yen(-e.amt)}</td><td class="n">${yen(bal)}</td></tr>`);
   });
   return `<div class="card"><h2>得意先元帳</h2>
-  <label>得意先<select class="nof" onchange="ledC=this.value;render()">${S.customers.slice().sort((a,b)=>a.code<b.code?-1:1).map(x=>`<option value="${x.id}" ${x.id===ledC?'selected':''}>${x.code}　${esc(x.name)}</option>`).join('')}</select></label>
+  <label>得意先<select class="nof" onchange="ledC=this.value;render()">${S.customers.slice().sort((a,b)=>a.code<b.code?-1:1).map(x=>`<option value="${x.id}" ${x.id===ledC?'selected':''}>${esc(x.code)}　${esc(x.name)}</option>`).join('')}</select></label>
   <table><tr><th>日付</th><th>伝票番号</th><th>摘要・商品名</th><th class="n">数量</th><th class="n">単価</th><th class="n">売上</th><th class="n">入金</th><th class="n">残高</th></tr>
   <tr><td></td><td></td><td>開始残高</td><td></td><td></td><td></td><td></td><td class="n">${yen(+c.opening||0)}</td></tr>${rows.join('')}</table>
   <p class="note">請求書を発行した日の残高は、その請求書の「今回請求額」と同じになります（繰越残高含むの場合）。</p></div>`;
@@ -1044,7 +1046,7 @@ VIEWS.master = () => {
   const L=S.customers.filter(c=>!q||c.code.includes(q)||c.name.includes(q)).sort((a,b)=>a.code<b.code?-1:1);
   const sel=mSel && S.customers.find(c=>c.id===mSel);
   return head + (sel?custForm(sel):'') + `<div class="card"><table><tr><th>コード</th><th>得意先名</th><th>締日</th><th>決済日</th><th>入金</th><th>税額</th><th>送り方</th><th class="n">開始残高</th></tr>
-  ${L.slice(0,400).map(c=>`<tr class="click ${mSel===c.id?'sel':''}" onclick="mSel='${c.id}';render();window.scrollTo(0,0)"><td>${c.code}</td><td>${esc(c.name)}${c.dept?` <span class="note">${esc(c.dept)}</span>`:''}</td><td>${cdLabel(c.closingDay)}</td><td>${c.closingDay===-1?'':payLabel(c)}</td><td>${esc(c.payMethod||'')}</td><td>${c.taxUnit==='slip'?'伝票':'請求'}</td><td>${c.sendBy==='メール'?`<span class="chip ok">メール</span>`:'郵送'}</td><td class="n">${yen(c.opening)}</td></tr>`).join('')||'<tr><td colspan="8" class="note">ありません</td></tr>'}</table></div>`;
+  ${L.slice(0,400).map(c=>`<tr class="click ${mSel===c.id?'sel':''}" onclick="mSel='${c.id}';render();window.scrollTo(0,0)"><td>${esc(c.code)}</td><td>${esc(c.name)}${c.dept?` <span class="note">${esc(c.dept)}</span>`:''}</td><td>${cdLabel(c.closingDay)}</td><td>${c.closingDay===-1?'':payLabel(c)}</td><td>${esc(c.payMethod||'')}</td><td>${c.taxUnit==='slip'?'伝票':'請求'}</td><td>${c.sendBy==='メール'?`<span class="chip ok">メール</span>`:'郵送'}</td><td class="n">${yen(c.opening)}</td></tr>`).join('')||'<tr><td colspan="8" class="note">ありません</td></tr>'}</table></div>`;
 };
 function custForm(c){
   const has = S.invoices.some(i=>i.customerId===c.id);
@@ -1176,7 +1178,7 @@ function txBox(){
     ${T.dupS.length||T.dupP.length?`<p><span class="chip wait">同じ伝票Noがすでにあるもの ${T.dupS.length+T.dupP.length} 件は入れません（二重に入らないように）</span></p>`:''}
     ${T.lockS.length||T.lockP.length||T.lockO.length?`<p><span class="chip wait">請求書を発行済みの期間に入るもの ${T.lockS.length+T.lockP.length+T.lockO.length} 件は入れません</span></p>`:''}
     <table><tr><th>コード</th><th>得意先名</th><th class="n">開始残高</th><th class="n">伝票</th><th class="n">売上（税抜）</th><th class="n">入金</th></tr>
-    ${Object.values(by).sort((a,b)=>a.c.code<b.c.code?-1:1).map(x=>`<tr><td>${x.c.code}</td><td>${esc(x.c.name)}</td><td class="n">${x.o===undefined?'—':yen(x.o)}</td><td class="n">${x.n}</td><td class="n">${yen(x.s)}</td><td class="n">${yen(x.p)}</td></tr>`).join('')}</table>
+    ${Object.values(by).sort((a,b)=>a.c.code<b.c.code?-1:1).map(x=>`<tr><td>${esc(x.c.code)}</td><td>${esc(x.c.name)}</td><td class="n">${x.o===undefined?'—':yen(x.o)}</td><td class="n">${x.n}</td><td class="n">${yen(x.s)}</td><td class="n">${yen(x.p)}</td></tr>`).join('')}</table>
     <p class="note">消費税は、請求書を発行するときに請求締日単位で計算されます（伝票単位の得意先は伝票ごと）。JDLと同じ端数にするには「自社情報」の消費税の端数を合わせてください。取り込んだあと、「請求書を発行」で月ごとに発行すると、JDLの請求書と同じ金額になるか確かめられます。</p>
     <p><button class="b" onclick="doTxImport()">取り込む</button> <button class="w" onclick="impTx=null;render()">やめる</button></p></div>`;
   return h;
@@ -1270,7 +1272,7 @@ function invDoc(i){ const sn=i.snap, co=sn.company; const slips=S.slips.filter(s
   return `<div class="doc"><h1>請求書</h1>
   <div class="two"><div><div class="to">${esc(sn.name)}　${esc(sn.honorific||'御中')}</div>${sn.dept?`<div style="margin-top:3px">${esc(sn.dept)}</div>`:''}${sn.address?`<p style="font-size:12px">${sn.zip?'〒'+esc(sn.zip)+' ':''}${esc(sn.address)}</p>`:''}
   <p>請求期間　${wa(i.periodFrom)}〜${wa(i.periodTo)}</p><p>今回ご請求額　<span class="big">¥${yen(i.total)}-</span></p></div>
-  <div><div style="text-align:right">請求No. ${i.no}　得意先コード ${sn.code}<br>発行日 ${wa(i.issueDate)}</div>${coBlock(co)}</div></div>
+  <div><div style="text-align:right">請求No. ${i.no}　得意先コード ${esc(sn.code)}<br>発行日 ${wa(i.issueDate)}</div>${coBlock(co)}</div></div>
   <table style="margin-top:12px"><tr><th>前回請求額</th><th>入金額</th><th>調整額</th><th>繰越金額</th><th>御買上額</th><th>消費税額等</th><th>今回請求額</th></tr>
   <tr><td class="n">${i.mode==='period'?'—':yen(i.prev)}</td><td class="n">${i.mode==='period'?'—':yen(i.paid)}</td><td class="n">${i.mode==='period'?'—':yen(i.adjust)}</td><td class="n">${i.mode==='period'?'—':yen(i.carry)}</td><td class="n">${yen(i.sales)}</td><td class="n">${yen(i.tax)}</td><td class="n"><b>${yen(i.total)}</b></td></tr></table>
   ${i.mode==='period'?'<p style="font-size:11px">※期間内の取引のみのご請求です（前回分の残りは含みません）。</p>':''}
