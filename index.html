@@ -689,7 +689,7 @@ VIEWS.slip = () => {
     <button class="w" onclick="copySlip()">複写</button>
     ${draft.id&&!locked?`<button class="w danger" onclick="delSlip('${draft.id}')">削除</button>`:''}
     <span style="flex:1"></span>
-    <select class="nof" id="pkind">${['売上伝票','納品書','納品書（控）','受領書'].map(k=>`<option>${k}</option>`).join('')}</select>
+    <select class="nof" id="pkind" onchange="slipKind=this.value">${kindOpts()}</select>
     <button class="w" onclick="saveSlip(true)">登録して印刷</button>
     <button class="b" onclick="saveSlip()">登録 <kbd>F12</kbd></button>
   </div>
@@ -763,7 +763,7 @@ function saveSlip(andPrint){
   if(draft.id && S.slips.find(x=>x.id===draft.id)){ s=S.slips.find(x=>x.id===draft.id); if(slipLocked(s)){ alert('締め済みの伝票は直せません'); return; }
     Object.assign(s,{kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}); }
   else { S.seq.slip++; s={id:uid(),no:S.seq.slip,kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}; S.slips.push(s); }
-  formErr=''; save(); const kind=document.getElementById('pkind')?.value||'納品書';
+  formErr=''; save(); const kind=document.getElementById('pkind')?.value||slipKind;
   toast(`伝票 ${s.no} を登録しました`);
   newDraft(); render(); if(andPrint) printSlips([s.id], kind);
 }
@@ -777,7 +777,7 @@ let issueSel={};
 VIEWS.issue = () => {
   const list=[...S.slips].sort((a,b)=>b.no-a.no);
   return `<div class="toolbar"><span class="note">印刷する伝票にチェックを入れて、種類を選んでください。</span><span style="flex:1"></span>
-    <select class="nof" id="ikind">${['売上伝票','納品書','納品書（控）','受領書'].map(k=>`<option>${k}</option>`).join('')}</select>
+    <select class="nof" id="ikind" onchange="slipKind=this.value">${kindOpts()}</select>
     <button class="b" onclick="printSlips(Object.keys(issueSel).filter(k=>issueSel[k]), ikind.value)">まとめて印刷</button></div>
   <div class="card"><table><tr><th></th><th>請求</th><th>伝票番号</th><th>売上日</th><th>得意先名</th><th>商品名</th><th class="n">金額</th><th></th></tr>
   ${list.map(s=>`<tr><td><input type="checkbox" class="nof" ${issueSel[s.id]?'checked':''} onchange="issueSel['${s.id}']=this.checked"></td>
@@ -1261,7 +1261,11 @@ function slipPages(s, kind){ const c=cust(s.customerId), co=S.company; const r=s
       <table class="ft${sum.length>2?' many':''}" style="margin:0">${cols}${ft}</table>
       ${r[8]&&last?'<div style="position:absolute;right:4mm;bottom:3mm;font-size:9pt">※は軽減税率（8%）対象</div>':''}
       <div class="tk"><b>摘要：</b>${esc(s.memo||'')}</div></div>`; }); }
-function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } doPrint(ids.flatMap(id=>slipPages(S.slips.find(s=>s.id===id), kind)), 'land'); }
+// 3枚セット＝納品書・納品書（控）・受領書を伝票ごとに続けて印刷（今までの3枚つづりと同じ使い方）
+const SET3='3枚セット（納品書・控・受領書）';
+let slipKind=SET3;
+const kindOpts=()=>[SET3,'納品書','納品書（控）','受領書','売上伝票'].map(k=>`<option ${k===slipKind?'selected':''}>${k}</option>`).join('');
+function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } const ks = kind===SET3 ? ['納品書','納品書（控）','受領書'] : [kind]; doPrint(ids.flatMap(id=>{ const s=S.slips.find(x=>x.id===id); return ks.flatMap(k=>slipPages(s, k)); }), 'land'); }
 function invDoc(i){ const sn=i.snap, co=sn.company; const slips=S.slips.filter(s=>i.slipIds.includes(s.id)).sort((a,b)=>a.date===b.date?a.no-b.no:(a.date<b.date?-1:1));
   return `<div class="doc"><h1>請求書</h1>
   <div class="two"><div><div class="to">${esc(sn.name)}　${esc(sn.honorific||'御中')}</div>${sn.dept?`<div style="margin-top:3px">${esc(sn.dept)}</div>`:''}${sn.address?`<p style="font-size:12px">${sn.zip?'〒'+esc(sn.zip)+' ':''}${esc(sn.address)}</p>`:''}
