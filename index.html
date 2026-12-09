@@ -10,16 +10,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="幸手 販売管理">
 <title>幸手スプリング 販売管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 /* ===== 共通 ===== */
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:"Inter","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-size:14px;line-height:1.55;
+body{font-family:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;font-size:14px;line-height:1.55;
   background:var(--bg);color:var(--ink);display:grid;grid-template-columns:248px 1fr;grid-template-rows:64px 1fr;min-height:100vh;-webkit-font-smoothing:antialiased}
 /* 案A：ライト（白×インディゴ） */
 [data-theme=a]{--bg:#f6f7fb;--panel:#ffffff;--side:#ffffff;--sideInk:#334155;--sideSub:#94a3b8;--sideOn:#eef2ff;--sideOnInk:#4338ca;
   --ink:#0f172a;--sub:#64748b;--line:#e8ebf2;--acc:#4f46e5;--accSoft:#eef2ff;--accInk:#fff;--ok:#059669;--okSoft:#ecfdf5;--warn:#d97706;--warnSoft:#fffbeb;--ng:#dc2626;
-  --r:14px;--shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05);--num:"Inter","SF Pro Display","Hiragino Sans",sans-serif}
+  --r:14px;--shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.05);--num:"Noto Sans JP","Hiragino Sans",sans-serif}
 /* 案B：落ち着いた緑×アイボリー（左は濃い緑） */
 [data-theme=b]{--bg:#f4f1ea;--panel:#fffdf8;--side:#1f3a32;--sideInk:#e6efe9;--sideSub:#8fb0a3;--sideOn:#2f5246;--sideOnInk:#fff;
   --ink:#1f2a26;--sub:#6b7a73;--line:#e7e1d4;--acc:#2f6b57;--accSoft:#e5efe9;--accInk:#fff;--ok:#2f6b57;--okSoft:#e5efe9;--warn:#b7791f;--warnSoft:#fbf3e3;--ng:#b03a2e;
@@ -210,7 +213,7 @@ button.b,button.w{min-height:40px}
 /* 案A：紺の左メニュー × 白い作業面 × 青（クラウド会計に多い形） */
 [data-theme=a]{--bg:#eef1f6;--panel:#fff;--side:#0f1f3d;--sideInk:#c9d3e6;--sideSub:#6f80a3;--sideOn:#1f3563;--sideOnInk:#fff;
   --ink:#111827;--sub:#5b6577;--line:#e2e7ef;--acc:#2563eb;--accSoft:#e8f0ff;--accInk:#fff;--ok:#0f9f6e;--okSoft:#e3f7ef;--warn:#c27803;--warnSoft:#fff6e0;--ng:#d92d20;
-  --r:12px;--shadow:0 1px 3px rgba(16,24,40,.06);--num:"Inter","Hiragino Sans",sans-serif}
+  --r:12px;--shadow:0 1px 3px rgba(16,24,40,.06);--num:"Noto Sans JP","Hiragino Sans",sans-serif}
 /* 案B：大きい文字・白とみどり（パソコンが苦手な人向け、余白多め） */
 [data-theme=b]{--bg:#ffffff;--panel:#ffffff;--side:#f2f7f5;--sideInk:#1d3b33;--sideSub:#5e7d74;--sideOn:#0e7c66;--sideOnInk:#fff;
   --ink:#16211e;--sub:#4d5d58;--line:#d6e2de;--acc:#0e7c66;--accSoft:#e2f2ed;--accInk:#fff;--ok:#0e7c66;--okSoft:#e2f2ed;--warn:#b45309;--warnSoft:#fff4e5;--ng:#c0261a;
