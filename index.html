@@ -1126,12 +1126,75 @@ VIEWS.import = () => {
   <div class="two">${box('cust','得意先を取り込む','1行目に「得意先コード・得意先名・請求締日・決済日・入金種別・開始残高」などの項目名があるCSV。項目の名前がちがっても、あとで合わせられます。')}
   ${box('item','商品を取り込む','1行目に「商品コード・商品名・原価・単価（バラ）・単価（ケース）・税率」などの項目名があるCSV。')}</div>
   ${pv}
+  ${txBox()}
   <div class="card"><h2>見本のCSV</h2><p class="note">形の見本です。これをExcelで開いて、同じ形にすれば取り込めます。</p>
     <button class="w" onclick="sampleCSV('cust')">得意先の見本CSVを保存</button> <button class="w" onclick="sampleCSV('item')">商品の見本CSVを保存</button></div>`;
 };
 function doImport(){ const recs=impRecords(); const list = imp.kind==='cust'?S.customers:S.items; let add=0, up=0;
   const DEF=imp.kind==='cust'?CUST_DEF:ITEM_DEF; recs.forEach(r=>{ const ex=list.find(x=>x.code===r.code); if(ex){ if(imp.kind==='cust' && S.invoices.some(i=>i.customerId===ex.id)) delete r.opening; Object.assign(ex,r); up++; } else { list.push({id:uid(),...DEF,...r}); add++; } });
   const k=imp.kind; imp=null; save(); toast(`取り込みました（新しく ${add} 件、上書き ${up} 件）`); mTab=k; go('master'); }
+// ---------- 売上・入金の取り込み（過去の請求書から） ----------
+let impTx=null;
+const TX_COLS={kind:['種別'],date:['日付','伝票日付'],no:['伝票No','伝票番号','No'],code:['得意先コード'],icode:['商品コード'],name:['品名','商品名'],qty:['数量'],price:['単価'],taxRate:['税率'],pkind:['入金区分','入金種別'],amt:['金額'],memo:['摘要','備考']};
+function onTxFile(file){ if(!file) return; readFileText(file, t=>{ const rows=parseCSV(t); if(rows.length<2){ alert('中身が読めませんでした（1行目に項目名、2行目からデータのCSVにしてください）'); return; } const head=rows[0]; impTx={head,rows:rows.slice(1),map:guessMap(head,TX_COLS),fname:file.name}; render(); }); }
+function txDate(v){ v=zen(v).trim(); let m=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if(m) return `${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`;
+  m=v.match(/^R?(\d{1,2})[.\/](\d{1,2})[.\/](\d{1,2})$/i); if(m) return `${2018+ +m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`; return ''; }
+function txParse(){
+  const {rows,map}=impTx; const g=(r,k)=> map[k]!==undefined ? String(r[map[k]]??'').trim() : '';
+  const err=[], slips=new Map(), pays=[], opens=[];
+  rows.forEach((r,ri)=>{ const L=ri+2; const kind=g(r,'kind'); const c=custByCode(zen(g(r,'code')));
+    if(!c){ err.push(`${L}行目：得意先コード「${g(r,'code')}」が登録されていません`); return; }
+    if(/開始/.test(kind)){ const n=numParse(g(r,'amt')); if(isNaN(n)) err.push(`${L}行目：金額が読めません`); else opens.push({c,amt:n}); return; }
+    const date=txDate(g(r,'date')); if(!date){ err.push(`${L}行目：日付「${g(r,'date')}」が読めません（2026-11-30 または R8.11.30 の形）`); return; }
+    if(/入金/.test(kind)){ const n=numParse(g(r,'amt')); if(isNaN(n)||!n){ err.push(`${L}行目：入金の金額が読めません`); return; }
+      let pk=g(r,'pkind').replace(/[【】\s]/g,'')||'振込'; if(/現金|小切手/.test(pk)) pk=/小切手/.test(pk)&&!/現金/.test(pk)?'小切手':'現金'; if(!PAYROWS.includes(pk)) pk='振込';
+      pays.push({c,date,no:zen(g(r,'no')),pk,amt:n,memo:g(r,'memo')}); return; }
+    if(/売上/.test(kind)||!kind){ const qty=numParse(g(r,'qty')), price=numParse(g(r,'price')); if(isNaN(qty)||isNaN(price)){ err.push(`${L}行目：数量か単価が読めません`); return; }
+      const no=zen(g(r,'no')); const key=c.id+'|'+date+'|'+no; if(!slips.has(key)) slips.set(key,{c,date,no,lines:[]});
+      const ln={code:zen(g(r,'icode')),name:g(r,'name'),qty,unit:'',price,cost:0,taxRate:/8/.test(g(r,'taxRate'))?8:10,note:''};
+      const a=numParse(g(r,'amt')); if(g(r,'amt') && !isNaN(a) && a!==lineAmt(ln)) err.push(`${L}行目：金額 ${fp(a)} と 数量×単価 ${fp(lineAmt(ln))} が合いません（数量×単価で入れます）`);
+      slips.get(key).lines.push(ln); return; }
+    err.push(`${L}行目：種別「${kind}」がわかりません（売上・入金・開始残高）`); });
+  const SL=[...slips.values()];
+  const dupS=SL.filter(x=>x.no && S.slips.some(s=>String(s.no)===String(x.no)));
+  const dupP=pays.filter(x=>x.no && S.payments.some(p=>String(p.no)===String(x.no) && p.customerId===x.c.id && p.date===x.date));
+  const lockS=SL.filter(x=>{ const lt=lockedTo(x.c.id); return lt && x.date<=lt; }), lockP=pays.filter(x=>{ const lt=lockedTo(x.c.id); return lt && x.date<=lt; });
+  const lockO=opens.filter(o=>S.invoices.some(i=>i.customerId===o.c.id));
+  return {slips:SL,pays,opens,err,dupS,dupP,lockS,lockP,lockO};
+}
+function txBox(){
+  let h=`<div class="card"><h2>売上・入金を取り込む（過去の請求書から）</h2><p class="note">JDLで出した請求書の中身（売上の明細・入金）を、伝票として入れます。1行目に「種別・日付・伝票No・得意先コード・品名・数量・単価・税率・入金区分・金額」の項目名があるCSV。種別は「売上」「入金」「開始残高」のどれか。売上は同じ伝票Noの行が1枚の伝票になります。先に得意先を取り込んでおいてください。</p>
+    <input type="file" class="nof" accept=".csv,text/csv" onchange="onTxFile(this.files[0])"> <button class="w" onclick="sampleTx()">見本のCSVを保存</button></div>`;
+  if(!impTx) return h;
+  const T=txParse(); const sk=new Set([...T.dupS,...T.lockS]), pk=new Set([...T.dupP,...T.lockP]);
+  const nS=T.slips.filter(x=>!sk.has(x)).length, nP=T.pays.filter(x=>!pk.has(x)).length, nO=T.opens.filter(o=>!T.lockO.includes(o)).length;
+  const by={}; T.slips.forEach(x=>{ const k=x.c.code; by[k]=by[k]||{c:x.c,s:0,p:0,n:0}; by[k].s+=x.lines.reduce((a,l)=>a+lineAmt(l),0); by[k].n++; }); T.pays.forEach(x=>{ const k=x.c.code; by[k]=by[k]||{c:x.c,s:0,p:0,n:0}; by[k].p+=x.amt; });
+  T.opens.forEach(o=>{ const k=o.c.code; by[k]=by[k]||{c:o.c,s:0,p:0,n:0}; by[k].o=o.amt; });
+  h+=`<div class="card"><h2>「${esc(impTx.fname)}」の中身</h2>
+    <p>売上伝票 <b>${nS}</b> 枚・入金伝票 <b>${nP}</b> 件・開始残高 <b>${nO}</b> 件を入れます。</p>
+    ${T.err.length?`<div class="warn"><b>確認が必要な行（${T.err.length}件）</b><br>${T.err.slice(0,15).map(esc).join('<br>')}${T.err.length>15?'<br>ほか':''}</div>`:''}
+    ${T.dupS.length||T.dupP.length?`<p><span class="chip wait">同じ伝票Noがすでにあるもの ${T.dupS.length+T.dupP.length} 件は入れません（二重に入らないように）</span></p>`:''}
+    ${T.lockS.length||T.lockP.length||T.lockO.length?`<p><span class="chip wait">請求書を発行済みの期間に入るもの ${T.lockS.length+T.lockP.length+T.lockO.length} 件は入れません</span></p>`:''}
+    <table><tr><th>コード</th><th>得意先名</th><th class="n">開始残高</th><th class="n">伝票</th><th class="n">売上（税抜）</th><th class="n">入金</th></tr>
+    ${Object.values(by).sort((a,b)=>a.c.code<b.c.code?-1:1).map(x=>`<tr><td>${x.c.code}</td><td>${esc(x.c.name)}</td><td class="n">${x.o===undefined?'—':yen(x.o)}</td><td class="n">${x.n}</td><td class="n">${yen(x.s)}</td><td class="n">${yen(x.p)}</td></tr>`).join('')}</table>
+    <p class="note">消費税は、請求書を発行するときに請求締日単位で計算されます（伝票単位の得意先は伝票ごと）。JDLと同じ端数にするには「自社情報」の消費税の端数を合わせてください。取り込んだあと、「請求書を発行」で月ごとに発行すると、JDLの請求書と同じ金額になるか確かめられます。</p>
+    <p><button class="b" onclick="doTxImport()">取り込む</button> <button class="w" onclick="impTx=null;render()">やめる</button></p></div>`;
+  return h;
+}
+function doTxImport(){
+  const T=txParse(); const sk=new Set([...T.dupS,...T.lockS]), pk=new Set([...T.dupP,...T.lockP]);
+  if(T.err.length && !confirm(`確認が必要な行が ${T.err.length} 件あります。読めた行だけ取り込みますか？`)) return;
+  let a=0,b=0,o=0;
+  T.opens.filter(x=>!T.lockO.includes(x)).forEach(x=>{ x.c.opening=x.amt; o++; });
+  T.slips.filter(x=>!sk.has(x)).forEach(x=>{ const n=/^\d+$/.test(x.no)?+x.no:(S.seq.slip+1); if(n>S.seq.slip) S.seq.slip=n;
+    S.slips.push({id:uid(),no:n,kind:'掛売上',date:x.date,billDate:x.date,customerId:x.c.id,staff:'',memo:'取込',lines:x.lines,taxUnit:x.c.taxUnit==='slip'?'slip':'inv'}); a++; });
+  T.pays.filter(x=>!pk.has(x)).forEach(x=>{ const n=/^\d+$/.test(x.no)?+x.no:(S.seq.pay+1); if(n>S.seq.pay) S.seq.pay=n;
+    const rows=Object.fromEntries(PAYROWS.map(k=>[k,0])); rows[x.pk]=x.amt;
+    S.payments.push({id:uid(),no:n,date:x.date,customerId:x.c.id,rows,notes:{小切手:'',振込:'',手形No:'',手形期日:'',値引:''},memo:x.memo||'取込'}); b++; });
+  impTx=null; save(); toast(`取り込みました（売上伝票 ${a} 枚・入金 ${b} 件・開始残高 ${o} 件）`); render();
+}
+function sampleTx(){ const t='種別,日付,伝票No,得意先コード,商品コード,品名,数量,単価,税率,入金区分,金額,摘要\n開始残高,,,000201,,,,,,,150000,\n売上,R8.11.2,13290,000201,,（見本）圧縮ばね X-1,60000,1.14,10%,,68400,\n売上,R8.11.2,13290,000201,,（見本）圧縮ばね X-1,30000,1.14,10%,,34200,\n入金,R8.11.30,474,000201,,,,,,振込,150480,\n';
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'})); a.download='売上入金_見本.csv'; a.click(); }
 function sampleCSV(kind){ const t = kind==='cust'
   ? '得意先コード,得意先名,部署,敬称,郵便番号,住所,電話番号,FAX番号,メールアドレス,請求締日,決済日,入金種別,税額計算単位,開始残高\n000201,（見本）サンプル商事株式会社,購買部,御中,000-0000,茨城県〇〇市1-2-3,0000-00-0000,0000-00-0001,keiri@example.com,20日,1ヶ月後末日,振込,請求締日単位,150000\n000202,（見本）テスト工業株式会社,,御中,000-0000,茨城県〇〇市4-5-6,0000-00-0002,,,末日,2ヶ月後10日,手形,伝票単位,0\n'
   : '商品コード,商品名,単位,原価,単価（バラ）,単価（ケース）,税率\n1-201,（見本）圧縮ばね X-1,個,30.5,87.44,,10%\n1-202,（見本）引張ばね Y-2,個,,160.22,15000,10%\n';
