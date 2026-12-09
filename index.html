@@ -461,7 +461,7 @@ function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return d? O
 /* ===== ログインとデータの共有（Supabase） =====
    CLOUD の url と key を入れると、ログインして全員で同じデータを使う形になる。空のままなら今までどおりこのパソコンだけに保存。
    key は Supabase の「anon public」キー（画面に出してよい鍵）。ほかの人のデータを守るのは、Supabase 側の決まり（RLS）とログイン。 */
-const CLOUD = { url:'', key:'' };
+const CLOUD = { url:'https://tgcjjcfdkllajtqaeehx.supabase.co', key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnY2pqY2Zka2xsYWp0cWFlZWh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NzYzMjQsImV4cCI6MjExMjM1MjMyNH0.41FgUcmeqcI3438R0Iu6IJhp0QHWhmEqF9koz6QA_yc' };
 const CL = { on: !!(CLOUD.url && CLOUD.key), sb:null, user:null, ver:0, saving:false, pending:false, ready:false };
 function who(){ return CL.user ? (CL.user.user_metadata && CL.user.user_metadata.name) || CL.user.email.split('@')[0] : ''; }
 function stamp(){ const w=who(); if(!w) return; S.slips.forEach(x=>{ if(!x.by) x.by=w; }); S.payments.forEach(x=>{ if(!x.by) x.by=w; }); S.invoices.forEach(x=>{ if(!x.by) x.by=w; }); }
