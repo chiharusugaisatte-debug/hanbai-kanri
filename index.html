@@ -387,6 +387,56 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 @media(max-width:1100px){.topbar{flex-wrap:wrap;padding:10px 16px}.pills{margin-left:0;order:3;width:100%;overflow-x:auto}.subtabs,header,main{padding-left:16px;padding-right:16px}}
 
 @media print{ .page{page-break-after:always} .page:last-child{page-break-after:auto} .toast{display:none} }
+
+/* ===== 納品書・納品書（控）・受領書（今まで使っていた控えと同じ形・A4横） ===== */
+@page land{size:A4 landscape;margin:8mm}
+.page.land{page:land}
+.nd{box-sizing:border-box;width:281mm;height:192mm;padding:2mm 3mm;background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:10.5pt;line-height:1.45;position:relative;overflow:hidden}
+.nd *{box-sizing:border-box}
+.nd .tp{position:absolute;right:3mm;top:2mm;text-align:right;font-size:10pt}
+.nd .tp u{display:inline-block;margin-top:1mm;text-decoration:none;border-bottom:1px solid #000;padding:0 1mm}
+.nd h1{text-align:center;font-size:24pt;font-weight:bold;letter-spacing:.5em;margin:1mm 0 3mm;padding:0;border:0}
+.nd h1 span{border-bottom:1.5px solid #000;padding:0 0 0 .5em}
+.nd h1 small{font-size:20pt;letter-spacing:0}
+.nd .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
+.nd .to{width:132mm}
+.nd .to .zp{margin-bottom:2mm}
+.nd .to .ad{font-size:12pt;border-bottom:1px solid #000;padding:0 1mm;margin-bottom:3mm;min-height:7mm}
+.nd .to .nm{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #000;padding:0 1mm;margin-bottom:1mm}
+.nd .to .nm b{font-size:14pt;text-decoration:underline;text-underline-offset:2px}
+.nd .to .dp{padding:0 1mm}
+.nd .to .sm{font-size:9.5pt;margin-top:2.5mm;line-height:1.5}
+.nd .co{width:118mm;font-size:10.5pt;line-height:1.55;padding-right:2mm}
+.nd .co .dt{padding-left:18mm;font-size:11pt}
+.nd .co .cn{padding-left:6mm;font-size:12.5pt}
+.nd .co .rg{text-align:right}
+.nd .co .tf{padding-left:14mm}
+.nd .co .bk{margin-top:2mm}
+.nd table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;margin-top:3mm;font-size:11pt}
+.nd .tb{border:1.5px solid #000;border-radius:3mm;overflow:hidden}
+.nd .tb th{background:#d9d9d9;background-image:radial-gradient(#9a9a9a .5px,transparent .6px);background-size:1.2mm 1.2mm;font-weight:normal;letter-spacing:.4em;height:6mm;padding:0;border-bottom:1px solid #000;border-right:1px solid #000;color:#000;font-size:10pt;text-align:center}
+.nd .tb td{height:9.8mm;border-bottom:1px solid #000;border-right:1px solid #000;padding:0 2mm;vertical-align:middle;white-space:nowrap;overflow:hidden}
+.nd .tb th:last-child,.nd .tb td:last-child{border-right:0}
+.nd .tb tr:last-child td{border-bottom:0}
+.nd .tb .n,.nd .ft .n{text-align:right}
+.nd .tb td.nm{letter-spacing:.08em}
+.nd .tb td.bk{font-size:10pt}
+.nd .ft{margin-top:0;font-size:11pt}
+.nd .ft td{padding:0 2mm;height:8.5mm;vertical-align:middle;white-space:nowrap}
+.nd .ft.many td{height:6.2mm;font-size:10pt}
+.nd .ft .bx{padding:1.5mm 2mm 0 6mm;vertical-align:top}
+.nd .ft .bx div{display:flex;height:11mm;border:1px solid #000;border-radius:2mm;overflow:hidden}
+.nd .ft .bx div i{flex:1}
+.nd .ft .bx div i+i{border-left:1px solid #000}
+.nd .ft .lb{border-left:1.5px solid #000;border-bottom:1.5px solid #000;letter-spacing:1.2em;padding-left:4mm}
+.nd .ft .vl{border-bottom:1.5px solid #000;border-right:1.5px solid #000}
+.nd .ft tr:first-child .lb{border-bottom-left-radius:0}
+.nd .ft tr:last-child .lb{border-bottom-left-radius:3mm}
+.nd .ft tr:last-child .vl{border-bottom-right-radius:3mm}
+.nd .ft .lb.sm{letter-spacing:0;font-size:9.5pt}
+.nd .tk{position:absolute;left:3mm;bottom:3mm;width:96mm;border-bottom:1px solid #000;font-size:10.5pt;padding:0 1mm}
+.nd .tk b{text-decoration:underline;font-weight:normal;margin-right:2mm}
+.pvbox .nd{zoom:.33}
 </style>
 </head>
 <body data-theme="a">
@@ -403,7 +453,7 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 // ============ データ（このパソコンのブラウザの中にだけ保存） ============
 const KEY = 'hanbai-kanri-v2';
 const blank = () => ({
-  company:{name:'',zip:'',address:'',tel:'',fax:'',regno:'',bank:'',rounding:'floor'},
+  company:{name:'',zip:'',address:'',tel:'',fax:'',regno:'',bank:'',bank2:'',rounding:'floor'},
   customers:[], items:[], slips:[], payments:[], invoices:[], seq:{slip:13500,pay:500,inv:0}
 });
 let S = load();
@@ -1005,7 +1055,7 @@ function custForm(c){
   ${f('zip','郵便番号',110)}${f('address','住所',360)}${f('tel','電話番号',150)}${f('fax','FAX番号',150)}${f('staff','自社担当者',140)}
   <h3>請求書の送り方</h3>${s('sendBy','送り方',[['郵送','郵送'],['メール','メール']])}${f('email','請求書を送るメールアドレス',300,'email')}${f('emailName','先方のご担当者名',180)}
   <h3>販売・入金</h3>${s('closingDay','請求締日',[...new Set([...CD_OPTS,+c.closingDay||0])].map(v=>[v,cdLabel(v)]))}${s('payMonth','決済日（月）',[[0,'当月'],[1,'1ヶ月後'],[2,'2ヶ月後'],[3,'3ヶ月後']])}${s('payDay','決済日（日）',[[0,'末日'],[1,'1日'],[5,'5日'],[10,'10日'],[15,'15日'],[20,'20日'],[25,'25日']])}
-  ${s('payMethod','入金種別',[['振込','振込'],['手形','手形'],['電子記録債権','電子記録債権'],['小切手','小切手'],['現金','現金']])}${s('feeBy','振込手数料',[['自社','自社負担'],['先方','先方負担']])}${s('taxUnit','税額計算単位',[['inv','請求締日単位'],['slip','伝票単位']])}
+  ${s('payMethod','入金種別',[['振込','振込'],['手形','手形'],['電子記録債権','電子記録債権'],['小切手','小切手'],['現金','現金']])}${s('feeBy','振込手数料',[['自社','自社負担'],['先方','先方負担']])}${s('bankNo','納品書・請求書の振込先',[['1','振込先1　'+(S.company.bank||'（自社情報で登録）')],['2','振込先2　'+(S.company.bank2||'（自社情報で登録）')]])}${s('taxUnit','税額計算単位',[['inv','請求締日単位'],['slip','伝票単位']])}
   ${has?`<label>開始残高<input class="nof" value="${yen(c.opening)}" disabled style="width:130px"><span class="wa">請求書発行後は変えられません</span></label>`:f('opening','開始残高（移行日の売掛残）',150,'number')}</div>`;
 }
 function updC(id,k,v){ const c=S.customers.find(x=>x.id===id); if(['closingDay','payMonth','payDay','opening'].includes(k)) v=+v||0; if(k==='code'){ v=String(v).trim(); if(/^\d+$/.test(v)) v=v.padStart(6,'0'); if(S.customers.some(x=>x.id!==id&&x.code===v)){ alert('そのコードはもう使われています'); render(); return; } } c[k]=v; save(); render(); }
@@ -1090,7 +1140,7 @@ function sampleCSV(kind){ const t = kind==='cust'
 // ---------- 自社情報・控え（管理） ----------
 VIEWS.company = () => { const c=S.company; const f=(k,l,w=260)=>`<label>${l}<input class="nof" value="${esc(c[k])}" style="width:${w}px" onchange="S.company.${k}=this.value;save();render()"></label>`;
   return `<div class="card"><h2>自社情報（伝票・請求書に印刷されます）</h2>
-  ${f('name','会社名',300)}${f('zip','郵便番号',110)}${f('address','住所',360)}${f('tel','電話',160)}${f('fax','FAX',160)}${f('regno','登録番号（T＋13けた）',200)}${f('bank','振込先',360)}
+  ${f('name','会社名',300)}${f('zip','郵便番号',110)}${f('address','住所',360)}${f('tel','電話',160)}${f('fax','FAX',160)}${f('regno','登録番号（T＋13けた）',200)}${f('bank','振込先1',360)}${f('bank2','振込先2',360)}
   <label>消費税の端数<select class="nof" onchange="S.company.rounding=this.value;save()"><option value="floor" ${c.rounding==='floor'?'selected':''}>切り捨て</option><option value="round" ${c.rounding==='round'?'selected':''}>四捨五入</option><option value="ceil" ${c.rounding==='ceil'?'selected':''}>切り上げ</option></select></label>
   <p class="note">インボイス（適格請求書）にするには、登録番号・税率ごとの合計と消費税額などが必要です。この画面は請求書と（伝票単位のときは）納品書に税率ごとの金額と税額を出していますが、書き方が足りているか、特に「伝票単位」の得意先の扱いは、本番前に税理士さんに確認します。</p></div>`; };
 VIEWS.env = () => `<div class="card"><h2>控え（バックアップ）</h2>
@@ -1103,17 +1153,52 @@ function restore(file){ if(!file) return; const r=new FileReader(); r.onload=()=
 
 // ============ 印刷 ============
 function coBlock(co){ const c=co||S.company; return `<div style="text-align:right;line-height:1.6"><b style="font-size:15px">${esc(c.name||'（会社名）')}</b><br>${c.zip?'〒'+esc(c.zip)+'<br>':''}${esc(c.address)}<br>${c.tel?'TEL '+esc(c.tel):''}${c.fax?'　FAX '+esc(c.fax):''}${c.regno?'<br>登録番号 '+esc(c.regno):''}</div>`; }
-function doPrint(pages){ document.getElementById('print').innerHTML=pages.map(p=>`<div class="page">${p}</div>`).join(''); setTimeout(()=>window.print(),60); }
-function slipDoc(s, kind){ const c=cust(s.customerId); const r=slipRates(s); const net=r[10]+r[8]; const t = s.taxUnit==='slip'?slipTax(s):0;
-  return `<div class="doc"><h1>${kind.replace('（控）','')}${kind.includes('控')?'<small>（控）</small>':''}</h1>
-  <div class="two"><div><div class="to">${esc(c.name)}　${esc(c.honorific||'御中')}</div>${c.dept?`<div style="margin-top:3px">${esc(c.dept)}</div>`:''}<p>${kind==='受領書'?'下記のとおり受領いたしました。':'下記のとおり納品いたしました。'}</p></div>
-  <div><div style="text-align:right">伝票番号 ${s.no}<br>${wa(s.date)}</div>${coBlock()}</div></div>
-  <table style="margin-top:12px"><tr><th>商品コード</th><th>商品名</th><th>数量</th><th>単位</th><th>単価</th><th>金額</th><th>税区</th><th>備考</th></tr>
-  ${s.lines.map(l=>`<tr><td>${esc(l.code)}</td><td>${esc(l.name)}</td><td class="n">${fp(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${fp(l.price)}</td><td class="n">${yen(lineAmt(l))}</td><td style="text-align:center">${l.taxRate}%${l.taxRate==8?'※':''}</td><td>${esc(l.note)}</td></tr>`).join('')}</table>
-  <table style="width:55%;margin:8px 0 0 auto"><tr><th>合計</th><th>消費税額等</th><th>総合計</th></tr><tr><td class="n">${yen(net)}</td><td class="n">${s.taxUnit==='slip'?yen(t):'締日に計算'}</td><td class="n"><b>${yen(net+t)}</b></td></tr></table>
-  ${s.taxUnit==='slip'?`<table style="width:55%;margin:4px 0 0 auto"><tr><th>税率区分</th><th>対象額</th><th>消費税額</th></tr><tr><td>10%対象</td><td class="n">${yen(r[10])}</td><td class="n">${yen(slipTaxR(s)[10])}</td></tr>${r[8]?`<tr><td>8%対象</td><td class="n">${yen(r[8])}</td><td class="n">${yen(slipTaxR(s)[8])}</td></tr>`:''}</table>`:''}
-  ${s.memo?`<p>摘要：${esc(s.memo)}</p>`:''}${kind==='受領書'?'<div style="margin:18px 0 0 auto;width:110px;height:80px;border:1px solid #000;text-align:center;font-size:11px;padding-top:4px">受領印</div>':''}</div>`; }
-function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } doPrint(ids.map(id=>slipDoc(S.slips.find(s=>s.id===id), kind))); }
+function doPrint(pages, cls){ document.getElementById('print').innerHTML=pages.map(p=>`<div class="page${cls?' '+cls:''}">${p}</div>`).join(''); setTimeout(()=>window.print(),60); }
+// 振込先：得意先ごとに「振込先1」か「振込先2」を選ぶ（自社情報で登録）
+const bankFor = (c, co) => { co=co||S.company; return (c && String(c.bankNo)==='2' && co.bank2) ? co.bank2 : (co.bank||''); };
+// 単価・数量は「296.7」「21.85」のように、要るけたまでだけ出す
+const fq = n => { n=+n||0; return n.toLocaleString('ja-JP',{maximumFractionDigits:4}); };
+// 納品書・納品書（控）・受領書・売上伝票（今まで使っていた控えと同じ形。A4横・1枚10行。11行以上は2枚目へ）
+const ND_ROWS = 10;
+function slipDoc(s, kind){ return slipPages(s, kind).join(''); }
+function slipPages(s, kind){ const c=cust(s.customerId), co=S.company; const r=slipRates(s); const net=r[10]+r[8]; const slipT = s.taxUnit==='slip'; const tr=slipT?slipTaxR(s):{10:0,8:0}; const t=tr[10]+tr[8];
+  const lines = s.lines.filter(l=>l.code||l.name||+l.qty);
+  const chunks=[]; for(let i=0;i<Math.max(lines.length,1);i+=ND_ROWS) chunks.push(lines.slice(i,i+ND_ROWS));
+  const base = kind.replace('（控）',''); const ttl = `<span>${base}</span>${kind.includes('控')?'<small>（控）</small>':''}`;
+  const msg = kind==='受領書' ? '下記の通り正に受領致しました。' : '毎度ありがとうございます。下記の通り納品致しましたので御査収下さい。';
+  const head = `<div class="hd">
+    <div class="to">
+      <div class="zp">${esc(c.zip||'')}</div>
+      <div class="ad">${esc(c.address||'')}${c.address2?' '+esc(c.address2):''}</div>
+      <div class="nm"><b>${esc(c.name)}</b><span>${esc(c.honorific||'御中')}</span></div>
+      ${c.dept?`<div class="dp">${esc(c.dept)}</div>`:''}
+      <div class="sm">お客様コード　${esc(c.code||'')}<br>${c.tel?'TEL：'+esc(c.tel):''}${c.fax?'　　FAX：'+esc(c.fax):''}<br>${msg}</div>
+    </div>
+    <div class="co">
+      <div class="dt">${wa(s.date).replace(/年(\d)月/,'年 $1月').replace(/月(\d)日/,'月 $1日').replace('令和','令和 ')}</div>
+      <div class="cn">${esc(co.name||'（会社名）')}</div>
+      ${co.regno?`<div class="rg">登録番号：${esc(co.regno)}</div>`:''}
+      ${co.zip?`<div>〒${esc(co.zip)}</div>`:''}
+      <div class="tf" style="padding-left:12mm">${esc(co.address||'')}</div>
+      <div style="padding-left:12mm">${co.tel?'TEL：'+esc(co.tel):''}${co.fax?'　　FAX：'+esc(co.fax):''}</div>
+      ${bankFor(c,co)?`<div class="bk">【振込先】${esc(bankFor(c,co))}</div>`:''}
+    </div></div>`;
+  const cols = `<colgroup><col style="width:36%"><col style="width:10%"><col style="width:6%"><col style="width:11%"><col style="width:15%"><col style="width:22%"></colgroup>`;
+  return chunks.map((L,pi)=>{ const last = pi===chunks.length-1;
+    const rows = Array.from({length:ND_ROWS},(_,k)=>{ const l=L[k]; return l
+      ? `<tr><td class="nm">${esc(l.name)}${l.taxRate==8?' ※':''}</td><td class="n">${fq(l.qty)}</td><td style="text-align:center">${esc(l.unit||'')}</td><td class="n">${fq(l.price)}</td><td class="n">${yen(lineAmt(l))}</td><td class="bk">${esc(l.note||'')}</td></tr>`
+      : '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>'; }).join('');
+    // 合計の欄（伝票単位で消費税を出す得意先だけ、税率ごとの金額・消費税・総合計も出す）
+    const sum = !last ? [['次頁へ','']] : !slipT ? [['合　計', yen(net)]]
+      : [['合　計', yen(net)], ...(r[8]?[['10%対象',yen(r[10])],['消費税10%',yen(tr[10])],['8%対象 ※',yen(r[8])],['消費税8%',yen(tr[8])]]:[['消費税10%',yen(tr[10])]]), ['総合計', yen(net+t)]];
+    const ft = sum.map(([a,b],k)=>`<tr><td></td>${k===0?`<td colspan="2" rowspan="${sum.length}" class="bx"><div><i></i><i></i></div></td>`:''}<td class="lb${a.length>3?' sm':''}">${a}</td><td class="n vl">${b}</td><td></td></tr>`).join('');
+    return `<div class="nd"><div class="tp">${pi+1}/${chunks.length}<br><u>伝票No.　${s.no}</u></div>
+      <h1>${ttl}</h1>${head}
+      <div class="tb"><table style="margin:0">${cols}<tr><th>品　名</th><th>数　量</th><th>単位</th><th>単　価</th><th>金　額</th><th>備　考</th></tr>${rows}</table></div>
+      <table class="ft${sum.length>2?' many':''}" style="margin:0">${cols}${ft}</table>
+      ${r[8]&&last?'<div style="position:absolute;right:4mm;bottom:3mm;font-size:9pt">※は軽減税率（8%）対象</div>':''}
+      <div class="tk"><b>摘要：</b>${esc(s.memo||'')}</div></div>`; }); }
+function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } doPrint(ids.flatMap(id=>slipPages(S.slips.find(s=>s.id===id), kind)), 'land'); }
 function invDoc(i){ const sn=i.snap, co=sn.company; const slips=S.slips.filter(s=>i.slipIds.includes(s.id)).sort((a,b)=>a.date===b.date?a.no-b.no:(a.date<b.date?-1:1));
   return `<div class="doc"><h1>請求書</h1>
   <div class="two"><div><div class="to">${esc(sn.name)}　${esc(sn.honorific||'御中')}</div>${sn.dept?`<div style="margin-top:3px">${esc(sn.dept)}</div>`:''}${sn.address?`<p style="font-size:12px">${sn.zip?'〒'+esc(sn.zip)+' ':''}${esc(sn.address)}</p>`:''}
@@ -1125,7 +1210,7 @@ function invDoc(i){ const sn=i.snap, co=sn.company; const slips=S.slips.filter(s
   <table style="margin-top:6px;width:60%;margin-left:auto"><tr><th>税率区分</th><th>対象額（税抜）</th><th>消費税額</th></tr><tr><td>10%対象</td><td class="n">${yen(i.sales10)}</td><td class="n">${yen(i.tax10)}</td></tr><tr><td>8%対象（軽減税率）</td><td class="n">${yen(i.sales8)}</td><td class="n">${yen(i.tax8)}</td></tr></table>
   <h3 style="margin-top:12px">明細</h3><table><tr><th>月日</th><th>伝票番号</th><th>商品名</th><th>数量</th><th>単位</th><th>単価</th><th>金額</th><th>税区</th></tr>
   ${slips.map(s=>s.lines.map((l,k)=>`<tr><td>${k?'':waS(s.date).replace(/^R\d+\./,'')}</td><td>${k?'':s.no}</td><td>${esc(l.name)}</td><td class="n">${fp(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${fp(l.price)}</td><td class="n">${yen(lineAmt(l))}</td><td style="text-align:center">${l.taxRate}%</td></tr>`).join('')).join('')||'<tr><td colspan="8">今回のお買上はありません</td></tr>'}</table>
-  ${co.bank?`<p style="margin-top:12px">お振込先：${esc(co.bank)}</p>`:''}<p style="font-size:10px;color:#666">※発行したときの宛名・会社情報で印刷しています。</p></div>`; }
+  ${bankFor(cust(i.customerId),co)?`<p style="margin-top:12px">お振込先：${esc(bankFor(cust(i.customerId),co))}</p>`:''}<p style="font-size:10px;color:#666">※発行したときの宛名・会社情報で印刷しています。</p></div>`; }
 function printInvoices(ids){ doPrint(ids.map(id=>invDoc(S.invoices.find(i=>i.id===id)))); }
 
 // ============ キー操作 ============
