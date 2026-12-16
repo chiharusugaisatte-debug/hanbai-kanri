@@ -498,7 +498,7 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 const KEY = 'hanbai-kanri-v2';
 const blank = () => ({
   company:{name:'',zip:'',address:'',tel:'',fax:'',regno:'',bank:'',bank2:'',rounding:'floor'},
-  customers:[], items:[], slips:[], payments:[], invoices:[], seq:{slip:13500,pay:500,inv:0}
+  customers:[], items:[], slips:[], payments:[], invoices:[], orders:[], seq:{slip:13500,pay:500,inv:0,ord:0}
 });
 let S = load();
 function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return d? Object.assign(blank(), d) : blank(); }catch(e){ return blank(); } }
@@ -633,7 +633,7 @@ function calcInvoice(cid, to, mode){
 const ICO={home:'⌂',est:'✎',ord:'☰',slip:'✚',issue:'⎙',pay:'¥',bill:'✉',billList:'▤',ar:'▥',due:'◷',ledger:'❏',daily:'▦',anl:'↗',link:'⇄',carry:'↻',master:'◉',import:'⇩',company:'⌂',env:'⛁'};
 const MENU = [
   {t:'ホーム',items:[['home','ホーム']]},
-  {t:'売上',items:[['slip','納品書を作る'],['issue','納品書の一覧・印刷'],['est','見積書',1],['ord','受注伝票',1]]},
+  {t:'売上',items:[['ord','受注伝票'],['slip','納品書を作る'],['issue','納品書の一覧・印刷'],['est','見積書',1]]},
   {t:'入金',items:[['pay','入金伝票'],['due','入金予定']]},
   {t:'請求',items:[['bill','請求書を発行'],['billList','請求一覧・送付']]},
   {t:'帳簿',items:[['ar','売掛管理'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
@@ -663,7 +663,7 @@ function render(){
 }
 const VIEWS = {};
 const soon = (t,jdl) => () => `<div class="card soonbox"><b>${t}は準備中です</b>いまのJDLの「${jdl}」にあたる画面です。使い方をうかがってから作ります。</div>`;
-VIEWS.est = soon('見積書','日次 › 見積書'); VIEWS.ord = soon('受注伝票','日次 › 受注伝票'); VIEWS.anl = soon('売上分析','月次 › 売上分析');
+VIEWS.est = soon('見積書','日次 › 見積書'); VIEWS.anl = soon('売上分析','月次 › 売上分析');
 VIEWS.link = soon('会計連動','管理 › 会計連動（財務へのデータ送り）'); VIEWS.carry = soon('次期繰越','管理 › 次期繰越');
 
 // ---------- ホーム ----------
@@ -689,6 +689,7 @@ VIEWS.home = () => {
       ${todo(dueClose.length,false,'締め日が来た得意先','請求書をまだ発行していません',"go('bill')")}
       ${todo(over.length,true,'入金の期日すぎ',over.length?yen(overAmt)+' 円がまだ入っていません':'ありません',"go('due')")}
       ${todo(unsent.length,false,'まだ送っていない請求書','郵送・メールしたら「送付済」に',"go('billList')")}
+      ${todo((S.orders||[]).filter(o=>!o.slipId).length,false,'まだ納品書にしていない受注','現場で入れた受注です。「納品書にする」で作れます',"go('ord')")}
       ${todo(notYet.length,false,'まだ請求していない納品書','締めのときに請求書に入ります',"go('issue')")}
     </div></div>
     <div>
@@ -708,6 +709,80 @@ VIEWS.home = () => {
     ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「納品書を作る」から作ってください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
     </table></div>
   <div class="warn"><b>データの置き場所：</b>このパソコンのこのブラウザの中にだけ保存され、ネットには送られません。ほかのパソコンとは共有されないので、<b>月に1回は「控え（バックアップ）」でファイルに保存</b>してください。同じ画面を2つのタブで同時に開かないでください。</div>`;
+};
+
+// ---------- 受注伝票（現場で注文を入れる → 事務で「納品書にする」） ----------
+let od=null, odShowDone=false;
+function newOrd(){ od={id:null,no:(S.seq.ord||0)+1,date:today(),due:'',customerId:'',staff:S.lastStaff||'',memo:'',lines:[blankLine()]}; }
+function odBlank(){ const L=od.lines; if(!L.length || L[L.length-1].code || L[L.length-1].name) L.push(blankLine()); }
+function odFill(cid){ if(od.lines.some(l=>l.code||l.name)) return false;
+  const src=[...S.orders||[],...S.slips].filter(x=>x.customerId===cid).sort((a,b)=>(b.date||'')<(a.date||'')?-1:1)[0]; if(!src) return false;
+  od.lines=src.lines.map(l=>({...blankLine(),code:l.code,name:l.name,unit:l.unit||'',price:l.price,cost:l.cost||0,taxRate:l.taxRate||10,qty:''})); return true; }
+function odCust(v){ v=String(v||'').trim(); let c=custByCode(v);
+  if(!c && v){ const k=v.replace(/\s/g,''); const hit=S.customers.filter(x=>(x.name||'').replace(/\s/g,'').includes(k)); if(hit.length===1) c=hit[0]; else if(hit.length>1){ alert('同じ名前を含む得意先がいくつかあります。リストから選んでください：\n'+hit.slice(0,10).map(x=>x.code+'　'+x.name).join('\n')); render(); return; } }
+  if(!c){ alert('その得意先は見つかりません（コードか名前で入れてください）'); render(); return; }
+  od.customerId=c.id; const f=odFill(c.id); render(); if(f) setTimeout(()=>{ const q=document.querySelector('#app table.lines input[type=number]'); if(q){ q.focus(); } },0); }
+function odCode(i,v){ const it=S.items.find(x=>x.code===String(v).trim()); const l=od.lines[i]; l.code=String(v).trim();
+  if(it) Object.assign(l,{name:it.name,unit:it.unit,price:it.price,cost:it.cost,taxRate:it.taxRate}); odBlank(); render();
+  const q=document.querySelectorAll('#app table.lines input[type=number]')[i*2]; if(q){ q.focus(); } }
+function odName(i,v){ const l=od.lines[i]; l.name=String(v).trim(); const it=S.items.find(x=>x.name===l.name);
+  const last=[...S.slips].filter(x=>!od.customerId||x.customerId===od.customerId).sort((a,b)=>b.no-a.no).flatMap(x=>x.lines).find(x=>x.name===l.name);
+  const src=last||it; if(src && l.price==='') Object.assign(l,{code:src.code||'',unit:src.unit||'',price:src.price,cost:src.cost||0,taxRate:src.taxRate||10});
+  odBlank(); render(); const q=document.querySelectorAll('#app table.lines input[type=number]')[i*2]; if(q) q.focus(); }
+function saveOrd(){ const lines=od.lines.filter(l=>(l.code||l.name) && l.qty!=='' && +l.qty!==0).map(l=>({...l,qty:+l.qty,price:+l.price||0,cost:+l.cost||0}));
+  if(!od.customerId){ alert('得意先を入れてください'); return; }
+  if(!lines.length){ alert('品名と数量を、1行以上入れてください'); return; }
+  S.orders=S.orders||[]; let o;
+  if(od.id && (o=S.orders.find(x=>x.id===od.id))){ if(o.slipId){ alert('もう納品書になった受注は直せません'); return; } Object.assign(o,{date:od.date,due:od.due,customerId:od.customerId,staff:od.staff,memo:od.memo,lines}); }
+  else { S.seq.ord=(S.seq.ord||0)+1; o={id:uid(),no:S.seq.ord,date:od.date,due:od.due,customerId:od.customerId,staff:od.staff,memo:od.memo,lines,by:who()}; S.orders.push(o); }
+  if(od.staff) S.lastStaff=od.staff; save(); toast(`受注 ${o.no} を保存しました`); newOrd(); render(); }
+function openOrd(id){ const o=S.orders.find(x=>x.id===id); od=JSON.parse(JSON.stringify(o)); render(); window.scrollTo(0,0); }
+function delOrd(id){ const o=S.orders.find(x=>x.id===id); if(o.slipId){ alert('もう納品書になった受注は消せません'); return; } if(confirm(`受注 ${o.no} を削除しますか？`)){ S.orders=S.orders.filter(x=>x.id!==id); save(); newOrd(); render(); } }
+function ordToSlip(id){ const o=S.orders.find(x=>x.id===id); if(o.slipId){ const sl=S.slips.find(x=>x.id===o.slipId); if(sl){ openSlip(sl.id); return; } }
+  newDraft(); Object.assign(draft,{customerId:o.customerId,staff:o.staff||draft.staff,memo:o.memo||'',lines:o.lines.map(l=>({...l})),fromOrd:o.id}); tab='slip'; render(); window.scrollTo(0,0); }
+const ordAmt = o => o.lines.reduce((a,l)=>a+lineAmt(l),0);
+VIEWS.ord = () => {
+  if(!od) newOrd(); odBlank();
+  const c = od.customerId ? cust(od.customerId) : null;
+  const done = od.id && (S.orders.find(x=>x.id===od.id)||{}).slipId;
+  const net = od.lines.filter(l=>l.qty!==''&&l.price!=='').reduce((a,l)=>a+lineAmt({...l,qty:+l.qty,price:+l.price}),0);
+  const list = [...(S.orders||[])].filter(o=>odShowDone||!o.slipId).sort((a,b)=>b.no-a.no);
+  const staffOpts = n => `<option value="">（選ぶ）</option>${[...new Set([...STAFF,n].filter(Boolean))].map(x=>`<option ${x===n?'selected':''}>${esc(x)}</option>`).join('')}`;
+  return `
+  <div class="toolbar">
+    <button class="w" onclick="newOrd();render()">＋ 新しい受注</button>
+    ${od.id&&!done?`<button class="w danger" onclick="delOrd('${od.id}')">削除</button>`:''}
+    <span style="flex:1"></span>
+    ${done?'':`<button class="b" onclick="saveOrd()">受注を保存</button>`}
+  </div>
+  ${done?'<div class="warn" style="margin-bottom:14px">この受注はもう納品書になっているので、直せません。見るだけです。</div>':''}
+  <div class="card">
+    <p class="note" style="margin-top:0">注文が入ったら、<b>得意先・品名・数量</b>を入れて「受注を保存」。それだけです。</p>
+    <div class="slipHead">
+      <label><span>得意先<span class="req">※</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="odCust(this.value)" list="custlist"></label>
+      <div class="custbox">${c?`<b>${esc(c.name)}</b>`:'<span class="note">名前の一部でOK（例：「橋本」）</span>'}</div>
+      <label>担当者<select onchange="od.staff=this.value">${staffOpts(od.staff)}</select></label>
+      <label>納期<input type="date" value="${od.due||''}" onchange="od.due=this.value"></label>
+    </div>
+    <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
+    <datalist id="namelist">${[...new Set([...S.items.map(it=>it.name),...S.slips.flatMap(x=>x.lines.map(l=>l.name))].filter(Boolean))].slice(0,300).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <table class="lines"><tr><th>品名</th><th class="n">数量</th><th class="n">単価</th><th class="n">金額</th><th></th></tr>
+    ${od.lines.map((l,i)=>`<tr>
+      <td><input list="namelist" value="${esc(l.name)}" onchange="odName(${i},this.value)" style="min-width:260px;width:100%"></td>
+      <td><input type="number" step="any" value="${l.qty}" style="width:110px" onchange="od.lines[${i}].qty=this.value;render()"></td>
+      <td><input type="number" step="any" value="${l.price}" style="width:110px" onchange="od.lines[${i}].price=this.value;render()"></td>
+      <td class="n">${(l.qty!==''&&l.price!=='')?yen(lineAmt({...l,qty:+l.qty,price:+l.price})):''}</td>
+      <td>${od.lines.length>1?`<button class="x nof" tabindex="-1" onclick="od.lines.splice(${i},1);render()">×</button>`:''}</td></tr>`).join('')}
+    </table>
+    <div class="totals"><div class="big"><span>合計（税抜）</span><b>${yen(net)}</b></div></div>
+  </div>
+  <div class="card"><h2>受注の一覧</h2>
+    <label class="note" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" ${odShowDone?'checked':''} onchange="odShowDone=this.checked;render()">納品書にしたものも出す</label>
+    <table><tr><th>受注No.</th><th>受注日</th><th>納期</th><th>得意先</th><th>品名</th><th class="n">金額（税抜）</th><th>担当</th><th>状態</th><th></th></tr>
+    ${list.map(o=>`<tr><td class="click" onclick="openOrd('${o.id}')">${o.no}</td><td>${waS(o.date)}</td><td>${o.due?waS(o.due):''}</td><td>${esc(cust(o.customerId).name||'')}</td><td>${esc((o.lines[0]||{}).name||'')}${o.lines.length>1?` ほか${o.lines.length-1}`:''}</td><td class="n">${yen(ordAmt(o))}</td><td>${esc(o.staff||'')}</td>
+      <td>${o.slipId?`<span class="chip ok">納品書 ${o.slipNo}</span>`:'<span class="chip wait">未納品</span>'}</td>
+      <td style="white-space:nowrap"><button class="w sm" onclick="openOrd('${o.id}')">開く</button> ${o.slipId?'':`<button class="b sm" onclick="ordToSlip('${o.id}')">納品書にする</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="note">まだありません。</td></tr>'}
+    </table></div>`;
 };
 
 // ---------- 売上伝票（日次） ----------
@@ -767,7 +842,8 @@ VIEWS.slip = () => {
       <label>担当者<select onchange="draft.staff=this.value;S.lastStaff=this.value"><option value="">（選ぶ）</option>${[...new Set([...STAFF,draft.staff].filter(Boolean))].map(n=>`<option ${n===draft.staff?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
     </div>
-    ${draft.filled&&!draft.id?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「納品書を作って印刷」</b>を押してください。</div>`:''}
+    ${draft.fromOrd&&!draft.id?`<div class="warn" style="margin:8px 0">受注伝票 ${esc(String(((S.orders||[]).find(x=>x.id===draft.fromOrd)||{}).no||''))} の内容を入れました。確かめて<b>「納品書を作って印刷」</b>を押してください。数量を変えてもかまいません。</div>`:''}
+    ${draft.filled&&!draft.id&&!draft.fromOrd?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「納品書を作って印刷」</b>を押してください。</div>`:''}
     ${c?recentBox(c):''}
     <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
     <datalist id="itemlist">${S.items.map(it=>`<option value="${esc(it.code)}">${esc(it.name)}　${fp(it.price)}</option>`).join('')}</datalist>
@@ -821,6 +897,7 @@ function saveSlip(andPrint){
   if(draft.id && S.slips.find(x=>x.id===draft.id)){ s=S.slips.find(x=>x.id===draft.id); if(slipLocked(s)){ alert('締め済みの伝票は直せません'); return; }
     Object.assign(s,{kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}); }
   else { S.seq.slip++; s={id:uid(),no:S.seq.slip,kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}; S.slips.push(s); }
+  if(draft.fromOrd){ const o=(S.orders||[]).find(x=>x.id===draft.fromOrd); if(o){ o.slipId=s.id; o.slipNo=s.no; } }
   formErr=''; save(); const kind=document.getElementById('pkind')?.value||slipKind;
   toast(`納品書 ${s.no} を作りました（売上にも入りました）`);
   newDraft(); render(); if(andPrint) printSlips([s.id], kind);
