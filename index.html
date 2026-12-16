@@ -485,6 +485,19 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 .nd .tk{position:absolute;left:3mm;bottom:3mm;width:96mm;border-bottom:1px solid #000;font-size:10.5pt;padding:0 1mm}
 .nd .tk b{text-decoration:underline;font-weight:normal;margin-right:2mm}
 .pvbox .nd{zoom:.33}
+/* 12/16 使いやすさの手直し */
+@media(min-width:1350px){.slipgrid{grid-template-columns:minmax(0,1fr)}.pv{display:none}}
+@media(min-width:1560px){.slipgrid:has(.pv){grid-template-columns:minmax(0,1fr) 360px}.pv{display:block;position:sticky;top:130px}}
+table.lines{width:100%}
+.slipgrid>.card{overflow-x:auto}
+/* Fキー：下に浮かせず、上の小さいタブの右はしに置く（中身に重ならない） */
+.subtabs{align-items:center}
+.fkin{margin-left:auto;display:flex;gap:4px;padding-left:16px}
+.fkin button{font:inherit;font-size:12.5px;font-weight:600;color:var(--sub);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap;margin:0;width:auto}
+.fkin button:hover{color:var(--acc);border-color:var(--acc)}
+.fkin small{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--acc);margin-right:5px}
+/* 会社名が途中で折り返さないように */
+.topbar .brand small,.topbar .brand b{white-space:nowrap}
 </style>
 </head>
 <body data-theme="a">
@@ -654,7 +667,7 @@ function render(){
   document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><small>幸手スプリング</small><b>販売管理</b></div></div>
     <div class="pills">${MENU.map(g=>`<button class="${g===cw.g?'on':''}" onclick="go('${g.items[0][0]}')">${g.t}</button>`).join('')}</div>
     <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span><b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
-    (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
+    (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.filter(x=>!x[2]||x[0]===tab).map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
   try{ const tr=document.getElementById('topr'); if(!window._jt){ const hj=document.querySelector('header .jump'), ht=document.querySelector('header .theme'); if(hj&&ht) window._jt=[hj,ht]; } if(tr&&tr.append&&window._jt) tr.append(...window._jt); }catch(e){}
   const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
   document.getElementById('app').innerHTML = VIEWS[tab]();
@@ -686,7 +699,7 @@ VIEWS.home = () => {
   const recent=[...S.slips].sort((a,b)=>b.no-a.no).slice(0,6);
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   return `
-  <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2><button class="w sm" onclick="sample()">練習用のデータを入れる</button></div>
+  <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2></div>
   <div class="flow"><button onclick="go('slip')"><em>1</em>納品書を作る</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
   <div class="two">
     <div class="card"><h2>やり残し</h2><div class="todo">
@@ -906,7 +919,7 @@ function addRecent(i){ const l=window._rec[i]; let k=draft.lines.findIndex(x=>!x
   Object.assign(draft.lines[k],{code:l.code,name:l.name,unit:l.unit,price:l.price,cost:l.cost||0,taxRate:l.taxRate,qty:''}); ensureBlank(); render();
   const q=document.querySelectorAll('#app table.lines input[type=number]')[k*2]; if(q){ q.focus(); } }
 function previewPane(c){ const lines=draft.lines.filter(l=>(l.code||l.name)&&l.qty!==''&&+l.qty).map(l=>({...l,qty:+l.qty,price:+l.price||0}));
-  if(!c||!lines.length) return `<div class="pv"><div class="pvh">印刷イメージ（納品書）</div><div class="pvbox"><p class="note" style="padding:30px 10px;text-align:center">得意先と商品を入れると、ここに納品書の形が出ます</p></div></div>`;
+  if(!c||!lines.length) return '';
   const tmp={...draft,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'};
   return `<div class="pv"><div class="pvh">印刷イメージ（納品書）</div><div class="pvbox">${slipDoc(tmp,'納品書')}</div></div>`; }
 function pickCust(v){ v=String(v||'').trim(); let c=custByCode(v);
@@ -1512,7 +1525,7 @@ function printInvoices(ids){ doPrint(ids.flatMap(id=>invPages(S.invoices.find(i=
 
 // ============ キー操作 ============
 const FK = { slip:{F8:['行追加',()=>{draft.lines.push(blankLine());render();}],F9:['登録＋印刷',()=>saveSlip(true)],F12:['登録',()=>saveSlip()]}, pay:{F12:['登録',()=>savePay()]} };
-function drawFkeys(){ const map=FK[tab]||{}; const keys=Object.keys(map); if(tab!=='home') keys.unshift('Esc'); document.getElementById('fkeys').innerHTML = keys.map(k=>`<button onclick="fkey('${k}')"><small>${k}</small>${k==='Esc'?'ホーム':map[k][0]}</button>`).join(''); }
+function drawFkeys(){ const map=FK[tab]||{}; const keys=Object.keys(map); if(tab!=='home') keys.unshift('Esc'); const html = keys.map(k=>`<button onclick="fkey('${k}')"><small>${k}</small>${k==='Esc'?'ホーム':map[k][0]}</button>`).join(''); const st=document.querySelector('nav .subtabs'), fk=document.getElementById('fkeys'); if(st && html){ const d=document.createElement('div'); d.className='fkin'; d.innerHTML=html; st.appendChild(d); fk.innerHTML=''; } else fk.innerHTML=html; }
 function fkey(k){ if(k==='Esc'){ if(tab!=='home') go('home'); return; } const f=(FK[tab]||{})[k]; if(f) f[1](); }
 let wantFocus=null, pendFocus=null;
 const FQ='#app input:not([type=file]):not([type=checkbox]):not(.nof):not([readonly]),#app select:not(.nof)';
