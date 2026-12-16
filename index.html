@@ -638,6 +638,41 @@ table td{border-bottom:1px solid #d5dbe5!important}
 .stickfoot .mainbtn{margin:0;position:static}
 @media(max-width:760px){.stickfoot{bottom:calc(76px + env(safe-area-inset-bottom));margin:10px -16px -16px;padding:10px 16px}}
 .paycard{overflow:visible}
+/* ===== ホーム（12/16 作り直し） ===== */
+.hero{background:linear-gradient(135deg,#0f1f3d 0%,#1e3a8a 60%,#2563eb 100%);color:#fff;border-radius:22px;padding:22px 24px 20px;margin:0 0 16px;box-shadow:0 10px 30px rgba(30,58,138,.25)}
+.hero-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.hero-top small{color:#b9c7e6;font-size:13px;font-weight:600}
+.hero-top h2{margin:2px 0 0;font-size:24px;color:#fff;letter-spacing:.02em}
+.hero-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 14px;border-radius:99px;font-weight:700;font-size:13.5px;white-space:nowrap}
+.hero-pill.ok{background:rgba(16,185,129,.22);border-color:rgba(16,185,129,.5)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+.kpi[role=button]{cursor:pointer} .kpi[role=button]:hover{background:rgba(255,255,255,.14)}
+.kpi .ic{grid-row:1;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:14px;font-weight:800}
+.kpi .lb{font-size:13px;color:#d4ddf2;font-weight:600}
+.kpi b{grid-column:1/-1;font-size:28px;font-weight:800;letter-spacing:.01em;margin-top:8px;font-variant-numeric:tabular-nums;color:#fff}
+.kpi b small{font-size:14px;margin-left:3px;color:#d4ddf2}
+.kpi em{grid-column:1/-1;font-style:normal;font-size:12px;color:#a9b8da}
+.kpi.bad{background:rgba(239,68,68,.22);border-color:rgba(252,165,165,.6)} .kpi.bad .ic{background:#ef4444} .kpi.bad em{color:#fecaca}
+.go4b{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+.go4b button{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.05);transition:transform .12s,box-shadow .12s,border-color .12s}
+.go4b button:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,24,40,.10);border-color:#93c5fd}
+.go4b i{font-style:normal;flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:18px;font-weight:800;color:#fff}
+.go4b i.c1{background:#0ea5e9} .go4b i.c2{background:#2563eb} .go4b i.c3{background:#10b981} .go4b i.c4{background:#f59e0b}
+.go4b b{display:block;font-size:16px} .go4b small{display:block;color:var(--sub);font-size:12.5px;margin-top:1px}
+.go4b .arr{margin-left:auto;color:var(--sub);font-size:20px}
+.homegrid>div>.card{margin:0 0 16px}
+.cardh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px} .cardh h2{margin:0}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.calm{margin:4px 0;color:var(--sub);font-size:14.5px}
+.rlist{display:grid}
+.rlist button{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;gap:12px;align-items:center;text-align:left;font:inherit;background:none;border:0;border-top:1px solid var(--line);padding:11px 4px;cursor:pointer;color:var(--ink)}
+.rlist button:first-child{border-top:0} .rlist button:hover{background:var(--bg)}
+.rlist .no{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--sub)}
+.rlist .nm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rlist .nm small{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rlist .amt{font-weight:800;font-variant-numeric:tabular-nums} .rlist .amt small{font-size:11px;color:var(--sub);margin-left:2px;font-weight:600}
+@media(max-width:1000px){.kpis,.go4b{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.kpi b{font-size:22px}.hero-top{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body data-theme="a">
@@ -892,18 +927,28 @@ VIEWS.home = () => {
     [unsent.length,false,'まだ送っていない請求書','郵送・メールしたら「送付済」に',"go('billList')"],
     [nOrd,false,'台帳で、まだ納品書にしていないもの','「納品書にする」で作れます',"go('ord')"]].filter(x=>x[0]);
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${red?'red':''}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
-  const go4=[['ord','☰','納品書台帳'],['slip','✚','納品書を作る'],['pay','¥','入金伝票'],['bill','✉','請求書']];
+  const go4=[['ord','☰','納品書台帳','受注を書く・見る','c1'],['slip','✚','納品書を作る','台帳から・新しく','c2'],['pay','¥','入金伝票','入ったお金を入れる','c3'],['bill','✉','請求書','締めて発行・送付','c4']];
+  const sales=mS.reduce((a,s)=>a+slipNet(s),0), paid=mP.reduce((a,p)=>a+payTotal(p),0);
+  const recent=[...S.slips].sort((a,b)=>b.no-a.no).slice(0,5);
+  const kpi=(ic,lb,v,sub,cls='',act='')=>`<div class="kpi ${cls}" ${act?`onclick="${act}" role="button"`:''}><span class="ic">${ic}</span><span class="lb">${lb}</span><b>${yen(v)}<small>円</small></b><em>${sub}</em></div>`;
   return `
-  <div class="hi2"><b>${meName()?esc(meName())+'さん、お疲れ様です':'お疲れ様です'}</b><span>${wa(today())}</span></div>
-  <div class="nums n4">
-    <div><span>今月の売上（税抜）</span><b>${yen(mS.reduce((a,s)=>a+slipNet(s),0))}<small>円</small></b></div>
-    <div><span>今月の入金</span><b>${yen(mP.reduce((a,p)=>a+payTotal(p),0))}<small>円</small></b></div>
-    <div><span>これから入るお金</span><b>${yen(overAmt+soonAmt)}<small>円</small></b></div>
-    <div class="${overAmt?'bad':''}" ${overAmt?`onclick="go('due')" style="cursor:pointer"`:''}><span>入金の期日すぎ</span><b>${yen(overAmt)}<small>円</small></b></div>
-  </div>
-  <div class="go4">${go4.map(([t,ic,l])=>`<button onclick="go('${t}')"><i>${ic}</i>${l}</button>`).join('')}</div>
+  <section class="hero">
+    <div class="hero-top"><div><small>${wa(today())}</small><h2>${meName()?esc(meName())+'さん、お疲れ様です':'お疲れ様です'}</h2></div>
+      <span class="hero-pill ${T.length?'':'ok'}">${T.length?`やり残し ${T.length} 件`:'✔ やり残しなし'}</span></div>
+    <div class="kpis">
+      ${kpi('↗','今月の売上（税抜）',sales,`納品書 ${mS.length} 枚`)}
+      ${kpi('¥','今月の入金',paid,`入金伝票 ${mP.length} 件`)}
+      ${kpi('⏱','これから入るお金',overAmt+soonAmt,'請求済で、まだ入っていない分','',"go('due')")}
+      ${kpi('!','入金の期日すぎ',overAmt,overAmt?`${over.length} 件 — 確認してください`:'ありません',overAmt?'bad':'',overAmt?"go('due')":'')}
+    </div>
+  </section>
+  <div class="go4b">${go4.map(([t,ic,l,sub,c])=>`<button onclick="go('${t}')"><i class="${c}">${ic}</i><span><b>${l}</b><small>${sub}</small></span><span class="arr">›</span></button>`).join('')}</div>
   <div class="homegrid">
-    <div class="card"><h2>やり残し</h2>${T.length?`<div class="todo">${T.map(x=>todo(...x)).join('')}</div>`:'<p style="margin:4px 0;font-size:15px">✔ やり残しはありません</p>'}</div>
+    <div>
+      <div class="card"><h2>やり残し</h2>${T.length?`<div class="todo">${T.map(x=>todo(...x)).join('')}</div>`:'<p class="calm">✔ やり残しはありません。おつかれさまでした。</p>'}</div>
+      <div class="card"><div class="cardh"><h2>最近の納品書</h2><button class="lnk" onclick="go('issue')">すべて見る ›</button></div>
+        ${recent.length?`<div class="rlist">${recent.map(s=>`<button onclick="isMonth=(('${s.date}')||'').slice(0,7);isFilter='すべて';isQ='';isOpen='${s.id}';go('issue')"><span class="no">${s.no}</span><span class="nm"><b>${esc(cust(s.customerId).name)}</b><small>${waS(s.date)}・${esc(s.lines[0]?.name||'')}</small></span><span class="amt">${yen(slipNet(s))}<small>円</small></span>${slipChip(s)}</button>`).join('')}</div>`:'<p class="calm">まだありません</p>'}</div>
+    </div>
     <div>${noticeCard()}</div>
   </div>
   ${CL.on?'':`<div class="warn"><b>データの置き場所：</b>このパソコンの中だけに保存されています。月に1回は「控え（バックアップ）」でファイルに保存してください。</div>`}`;
