@@ -730,6 +730,7 @@ async function cloudLoad(){
 }
 function setSync(t){ const e=document.getElementById('sync'); if(e) e.textContent=t; }
 function loginView(msg){
+  if(!msg && sessionStorage.getItem('idleOut')){ sessionStorage.removeItem('idleOut'); msg='しばらく操作がなかったので、自動でログアウトしました。もう一度入ってください。'; }
   document.body.classList.add('locked');
   let o=document.getElementById('login'); if(!o){ o=document.createElement('div'); o.id='login'; document.body.appendChild(o); }
   o.innerHTML=`<form onsubmit="doLogin(event)"><div class="logo">販</div><p class="note" style="margin:0">幸手スプリング</p><h2>販売管理</h2><p class="note">会社から受け取ったメールアドレスとパスワードで入ってください。</p>
@@ -750,6 +751,11 @@ async function afterLogin(){
   window.addEventListener('focus', async ()=>{ if(CL.saving) return; const r=await CL.sb.from('hanbai_state').select('version').eq('id','main').maybeSingle(); if(r.data && r.data.version>CL.ver){ await cloudLoad(); render(); } });
   render(); setSync('最新です');
 }
+// しばらく操作がないときは自動でログアウト（パソコンを離れたときに、ほかの人に見られないように）
+const IDLE_MIN=60; let lastAct=Date.now();
+['mousedown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{ lastAct=Date.now(); },{passive:true}));
+setInterval(async ()=>{ if(!(CL.on&&CL.user)) return; if(Date.now()-lastAct < IDLE_MIN*60000) return;
+  try{ await CL.sb.auth.signOut(); }catch(e){} localStorage.removeItem(KEY); sessionStorage.setItem('idleOut','1'); location.reload(); }, 60000);
 async function doLogout(){ if(!confirm('ログアウトしますか？')) return; await CL.sb.auth.signOut(); localStorage.removeItem(KEY); location.reload(); }
 function cloudStart(){
   const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'; sc.integrity='sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV'; sc.crossOrigin='anonymous'; sc.referrerPolicy='no-referrer';
