@@ -701,9 +701,13 @@ function unreadN(){ const t=seenAt(), m=me(); return ntMine().filter(n=>n.from!=
 function markRead(){ const l=ntMine(); if(!l.length) return; const mx=l.reduce((a,n)=>n.at>a?n.at:a,''); setTimeout(()=>{ try{ localStorage.setItem(KEY+'-seen-'+me(),mx); }catch(e){} },4000); }
 function addNotice(to,kind,text,urgent){ S.notices=S.notices||[]; S.notices.push({id:uid(),at:new Date().toISOString(),from:me(),to,kind,text,urgent:!!urgent,done:false,doneBy:''}); if(S.notices.length>300) S.notices=S.notices.slice(-300); }
 let ntTo=NT_ALL, ntKind='msg', ntUrg=false;
+// 送る文の頭に「〇〇さん、お疲れ様です。」を入れておく（消したり直したりしてよい）
+const greet = to => (to===NT_ALL?'皆さん':to+'さん')+'、お疲れ様です。';
+let ntDraft=greet(NT_ALL);
+function ntSetTo(v){ const old=greet(ntTo); ntTo=v; ntDraft = !ntDraft.trim() ? greet(v) : ntDraft.startsWith(old) ? greet(v)+ntDraft.slice(old.length) : ntDraft; render(); const e=document.getElementById('ntText'); if(e){ e.focus(); e.setSelectionRange(e.value.length,e.value.length); } }
 // 至急で、まだ見ていない（やることはまだ済んでいない）もの。どの画面でも上に赤く出す
 function urgentList(){ const m=me(), t=seenAt(); return ntMine().filter(n=>n.urgent && !n.done && n.from!==m && (n.kind==='task' || n.at>t)); }
-function ntSend(){ const el=document.getElementById('ntText'); const t=(el&&el.value||'').trim(); if(!t){ alert('知らせることを書いてください'); return; } addNotice(ntTo,ntKind,t,ntUrg); ntUrg=false; save(); toast(ntKind==='task'?'やることを送りました':'メッセージを送りました'); render(); }
+function ntSend(){ const el=document.getElementById('ntText'); const t=(el&&el.value||'').trim(); if(!t || t===greet(ntTo)){ alert('知らせることを書いてください'); return; } addNotice(ntTo,ntKind,t,ntUrg); ntUrg=false; ntDraft=greet(ntTo); save(); toast(ntKind==='task'?'やることを送りました':'メッセージを送りました'); render(); }
 function ntDone(id){ const n=S.notices.find(x=>x.id===id); if(!n) return; n.done=!n.done; n.doneBy=n.done?me():''; save(); render(); }
 function ntDel(id){ if(!confirm('このお知らせを消しますか？')) return; S.notices=S.notices.filter(x=>x.id!==id); save(); render(); }
 function ntWhen(iso){ const d=new Date(iso), t=today(); const ds=ymd(d); const hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); return (ds===t?'今日 ':waS(ds)+' ')+hm; }
@@ -716,10 +720,10 @@ function noticeCard(){
   return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること<span style="float:right;font-size:13px;font-weight:400">${nm?`このパソコン：<b>${esc(nm)}</b> <button class="w sm" onclick="setMe('')">かえる</button>`:''}</span></h2>
     ${nm?'':`<div class="warn" style="margin-bottom:12px"><b>このパソコンを使うのはだれですか？</b>（あなた宛てのお知らせが届くようになります）<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${STAFF.map(n=>`<button class="b" style="font-size:16px;padding:8px 18px" onclick="setMe('${esc(n)}')">${esc(n)}</button>`).join('')}</div></div>`}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-      <select onchange="ntTo=this.value">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select><span class="note">へ</span>
+      <select onchange="ntSetTo(this.value)">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select><span class="note">へ</span>
       ${kb('msg','メッセージ')}${kb('task','やること')}
       <button class="w sm" onclick="ntUrg=!ntUrg;render()" style="${ntUrg?'background:#dc2626;color:#fff;border-color:#dc2626':'color:#dc2626;border-color:#fca5a5'}">${ntUrg?'✔ 至急':'至急'}</button>
-      <input id="ntText" placeholder="${ntKind==='task'?'例：橋本スプリングに納期の電話をする':'例：明日の配達は午後になります'}" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'&&!event.isComposing)ntSend()">
+      <input id="ntText" value="${esc(ntDraft)}" oninput="ntDraft=this.value" onfocus="if(this.value===greet(ntTo))this.setSelectionRange(this.value.length,this.value.length)" placeholder="${ntKind==='task'?'例：橋本スプリングに納期の電話をする':'例：明日の配達は午後になります'}" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'&&!event.isComposing)ntSend()">
       <button class="b" onclick="ntSend()">送る</button>
     </div>
     ${L.length?`<div>${L.map(n=>{ const isNew=n.from!==m && n.at>seen; const task=n.kind==='task';
@@ -746,7 +750,7 @@ VIEWS.home = () => {
   const recent=[...S.slips].sort((a,b)=>b.no-a.no).slice(0,6);
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   return `
-  <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2></div>
+  <div class="hello"><h2 data-sub="${meName()?'今日やること　':''}${wa(today())}　${esc(S.company.name||'')}">${meName()?esc(meName())+'さん、お疲れ様です':'今日やること'}</h2></div>
   ${noticeCard()}
   <div class="flow"><button onclick="go('slip')"><em>1</em>納品書を作る</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
   <div class="two">
