@@ -501,6 +501,78 @@ table.lines{width:100%}
 .isrow{display:flex;align-items:center;gap:6px}.isrow>input{flex:none;margin-left:6px}.isrow>button{flex:1;min-width:0}
 .mdlist .isrow .av{font-size:12px;font-family:ui-monospace,Menlo,monospace}
 .isdoc .nd{zoom:.72}.isdoc{overflow:auto}
+
+/* ===== スマホ（幅760px以下）：アプリのような画面 ===== */
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%}
+  body,body[data-theme=b]{display:block;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  /* 上の帯：ロゴとベル・ログアウトだけ */
+  nav#nav{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
+  .topbar{flex-wrap:nowrap!important;padding:8px 14px!important;gap:8px;min-height:52px}
+  .topbar .brand .logo{width:34px;height:34px;font-size:17px;border-radius:10px}
+  .topbar .brand small{display:none}
+  #topr,.topbar .jump,.topbar .theme{display:none!important}
+  .me{margin-left:auto;gap:6px} .me #sync,.me b{display:none}
+  /* メニューは下にならべる（スマホアプリと同じ） */
+  .pills{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0!important;width:auto!important;order:0!important;
+    display:grid!important;grid-template-columns:repeat(6,1fr);gap:0;background:var(--panel);border-top:1px solid var(--line);
+    border-radius:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow:visible!important;box-shadow:0 -4px 16px rgba(16,24,40,.06)}
+  .pills button,body[data-theme=b] .pills button{font-size:12.5px!important;padding:8px 0 6px!important;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center}
+  .pills button::before{font-size:20px;line-height:1}
+  .pills button:nth-child(1)::before{content:"⌂"} .pills button:nth-child(2)::before{content:"✚"} .pills button:nth-child(3)::before{content:"¥"}
+  .pills button:nth-child(4)::before{content:"✉"} .pills button:nth-child(5)::before{content:"▤"} .pills button:nth-child(6)::before{content:"⚙"}
+  .pills button.on{background:var(--accSoft)!important;color:var(--acc)!important;box-shadow:none!important}
+  /* 小さいタブは横にすべらせる */
+  .subtabs{display:flex;overflow-x:auto;gap:2px;padding:0 10px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .subtabs::-webkit-scrollbar{display:none}
+  .subtabs button,body[data-theme=b] .subtabs button{white-space:nowrap;font-size:14px!important;padding:12px 10px!important;flex:none}
+  header{padding:12px 16px 0!important;height:auto!important;border:0!important}
+  header h1,body[data-theme=b] header h1{font-size:22px!important}
+  main{padding:10px 12px 20px!important}
+  #fkeys{display:none!important}
+  /* カード・入力欄を大きく、1列に */
+  .card{padding:16px 14px!important;border-radius:16px!important;margin-bottom:12px}
+  input,select,textarea,button{font-size:16px}
+  input:not([type=checkbox]):not([type=radio]),select{min-height:46px}
+  label{width:100%}
+  .slipHead label,.form2 label,.slipHead .custbox{width:100%;min-width:0!important;margin-right:0!important}
+  .slipHead input,.slipHead select,.form2 input,.form2 select{width:100%!important}
+  .slipHead .custbox{padding:0 2px 8px!important}
+  .toolbar{gap:6px} .toolbar button{flex:1 1 auto}
+  .two,.md,.slipgrid{display:block!important;grid-template-columns:1fr!important}
+  .pv{display:none!important}
+  .mdlist{position:static!important;max-height:none!important;margin-bottom:12px}
+  .sumrow{grid-template-columns:repeat(2,1fr)!important}
+  .stepper b{font-size:11.5px} .stepper small{font-size:10px}
+  .opts>div{flex-direction:column;align-items:flex-start;gap:6px}
+  /* 表は横にすべらせる */
+  #app table:not(.lines){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  /* 納品書の明細：1行を1枚のカードに */
+  #app table.lines{display:block;border:0;background:none}
+  #app table.lines tbody{display:block}
+  #app table.lines tr:first-child{display:none}
+  #app table.lines tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);position:relative}
+  #app table.lines td{display:block;border:0!important;padding:0!important}
+  #app table.lines td:first-child{display:none}
+  #app table.lines td:has(input[oninput]),#app table.lines td:has(input.code){grid-column:1/-1}
+  #app table.lines td input{width:100%!important;min-width:0!important}
+  #app table.lines td.n{grid-column:1/-1;text-align:right;font-weight:700;font-size:15px}
+  #app table.lines td:last-child{position:absolute;top:4px;right:6px}
+  #app table.lines td:has(input[oninput]) input::placeholder{color:var(--sub)}
+  #app table.lines tr:not(:has(input.code)) td:nth-child(2)::before{content:"品名"}
+  #app table.lines tr:not(:has(input.code)) td:nth-child(3)::before{content:"数量"}
+  #app table.lines tr:not(:has(input.code)) td:nth-child(4)::before{content:"単価"}
+  #app table.lines td::before{display:block;font-size:12px;color:var(--sub);font-weight:600;margin:0 0 3px 2px}
+  #app table.lines td.n::before{content:"金額　";display:inline}
+  .totals{flex-wrap:wrap} .totals>div{flex:1 1 30%}
+  /* いちばん大事なボタンは下に固定 */
+  .mainbtn{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;margin:10px -2px 0}
+  .mainbtn .b{width:100%;font-size:18px;padding:16px;border-radius:14px;box-shadow:0 6px 18px rgba(16,24,40,.18)}
+  .qbh{display:grid;grid-template-columns:1fr 1fr;gap:8px} .qbh>div{grid-column:1/-1}
+  .listhead{flex-wrap:wrap;gap:8px} .ftabs{overflow-x:auto;flex-wrap:nowrap;max-width:100%} .ftabs button{white-space:nowrap;flex:none}
+  .subtabs .fkin{display:none!important}
+  .pills button:not(.on):hover,.pills button:not(.on):focus{background:none!important;color:inherit!important}
+}
 </style>
 </head>
 <body data-theme="a">
