@@ -712,7 +712,7 @@ VIEWS.home = () => {
 };
 
 // ---------- 商品の検索（品名を打つと候補が出る。名前の一部・コード・「0.5 10」のように区切っても探せる） ----------
-const normQ = t => String(t||'').normalize('NFKC').toLowerCase().replace(/[×✕＊*]/g,'x').replace(/\s+/g,'');
+const normQ = t => String(t||'').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[×✕＊*]/g,'x').replace(/\s+/g,'');
 function catalog(cid){ const m=new Map(), add=(l,mine)=>{ if(l&&l.name&&!m.has(l.name)) m.set(l.name,{name:l.name,code:l.code||'',unit:l.unit||'',price:l.price,cost:l.cost||0,taxRate:l.taxRate||10,mine}); };
   const sl=[...S.slips].sort((a,b)=>b.no-a.no);
   if(cid) sl.filter(x=>x.customerId===cid).forEach(x=>x.lines.forEach(l=>add(l,1)));
