@@ -686,9 +686,13 @@ VIEWS.est = soon('見積書','日次 › 見積書'); VIEWS.anl = soon('売上�
 VIEWS.link = soon('会計連動','管理 › 会計連動（財務へのデータ送り）'); VIEWS.carry = soon('次期繰越','管理 › 次期繰越');
 
 // ---------- お知らせ・メッセージ・やること（ホームに出す。読んだかどうかは、このパソコンに覚える） ----------
-const me = () => who() || 'このパソコン';
+// このパソコンを使う人（飯塚・友利・坂田・菅井など）。アカウントを何人かで使っていても、人ごとに届く
+const meKey = () => KEY+'-me-'+(who()||'local');
+function meName(){ try{ return localStorage.getItem(meKey())||''; }catch(e){ return ''; } }
+function setMe(n){ try{ localStorage.setItem(meKey(),n); }catch(e){} render(); }
+const me = () => meName() || who() || 'このパソコン';
 const NT_ALL='みんな';
-function ntMine(){ const m=me(); return (S.notices||[]).filter(n=>n.to===NT_ALL||n.to===m||n.from===m); }
+function ntMine(){ const m=me(), a=who(); return (S.notices||[]).filter(n=>n.to===NT_ALL||n.to===m||n.from===m||(a&&(n.to===a||n.from===a))); }
 function seenAt(){ try{ return localStorage.getItem(KEY+'-seen-'+me())||''; }catch(e){ return ''; } }
 function unreadN(){ const t=seenAt(), m=me(); return ntMine().filter(n=>n.from!==m && n.at>t).length; }
 function markRead(){ const l=ntMine(); if(!l.length) return; const mx=l.reduce((a,n)=>n.at>a?n.at:a,''); setTimeout(()=>{ try{ localStorage.setItem(KEY+'-seen-'+me(),mx); }catch(e){} },4000); }
@@ -703,9 +707,11 @@ function ntWhen(iso){ const d=new Date(iso), t=today(); const ds=ymd(d); const h
 function noticeCard(){
   const m=me(), seen=seenAt();
   const L=ntMine().sort((a,b)=>{ const ua=a.urgent&&!a.done, ub=b.urgent&&!b.done; if(ua!==ub) return ua?-1:1; const ta=a.kind==='task'&&!a.done, tb=b.kind==='task'&&!b.done; if(ta!==tb) return ta?-1:1; return a.at<b.at?1:-1; }).slice(0,12);
-  const others=[NT_ALL,...(S.users||[]).filter(u=>u!==m)];
+  const others=[...new Set([NT_ALL,...STAFF,...(S.users||[])])].filter(u=>u!==m&&u!==who());
   const kb=(k,t)=>`<button class="${ntKind===k?'b':'w'} sm" onclick="ntKind='${k}';render()">${t}</button>`;
-  return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること</h2>
+  const nm=meName();
+  return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること<span style="float:right;font-size:13px;font-weight:400">${nm?`このパソコン：<b>${esc(nm)}</b> <button class="w sm" onclick="setMe('')">かえる</button>`:''}</span></h2>
+    ${nm?'':`<div class="warn" style="margin-bottom:12px"><b>このパソコンを使うのはだれですか？</b>（あなた宛てのお知らせが届くようになります）<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${STAFF.map(n=>`<button class="b" style="font-size:16px;padding:8px 18px" onclick="setMe('${esc(n)}')">${esc(n)}</button>`).join('')}</div></div>`}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
       <select onchange="ntTo=this.value">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select><span class="note">へ</span>
       ${kb('msg','メッセージ')}${kb('task','やること')}
