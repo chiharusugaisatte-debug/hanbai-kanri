@@ -573,6 +573,61 @@ table.lines{width:100%}
   .subtabs .fkin{display:none!important}
   .pills button:not(.on):hover,.pills button:not(.on):focus{background:none!important;color:inherit!important}
 }
+
+/* ===== 見やすく（色を濃く・区切りをはっきり・ホームをすっきり・スマホ） ===== */
+[data-theme=a]{--bg:#eef1f6;--sub:#475569;--line:#cbd5e1}
+body{color:var(--ink)}
+.card{border:1px solid var(--line)!important;box-shadow:0 1px 3px rgba(15,23,42,.08)!important}
+.card h2{color:#0f172a;border-bottom:2px solid #e2e8f0}
+input,select,textarea{border:1px solid #94a3b8}
+input::placeholder{color:#94a3b8}
+table th{background:#e2e8f0!important;color:#1e293b!important;font-weight:700}
+table td{border-bottom:1px solid #d5dbe5!important}
+.note{color:#475569}
+.hi2{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 14px}
+.hi2 b{font-size:22px} .hi2 span{color:var(--sub);font-size:14px}
+.go4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 18px}
+.go4 button{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 10px;font:inherit;font-size:17px;font-weight:700;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.go4 button:hover{border-color:var(--acc);background:var(--accSoft)}
+.go4 i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;font-size:17px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.nums>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.nums span{display:block;color:var(--sub);font-size:13px}
+.nums b{font-size:24px} .nums small{font-size:13px;margin-left:2px} .nums em{display:block;font-style:normal;color:var(--ng);font-size:13px;font-weight:700}
+.todo .cnt{background:#dbeafe;color:#1d4ed8} .todo .cnt.red{background:#fee2e2;color:#b91c1c}
+@media (max-width:760px){
+  .go4{grid-template-columns:1fr 1fr}
+  .go4 button{padding:16px 8px;font-size:16px}
+  .nums{grid-template-columns:1fr}
+  .nums>div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;padding:12px 16px}
+  .nums b{font-size:20px}
+  .hi2 b{font-size:19px}
+}
+
+.ntc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ntc input{flex:1;min-width:240px}
+.ntme{float:right;font-size:13px;font-weight:400}
+@media (max-width:760px){
+  .ntc{display:grid;grid-template-columns:1fr auto auto auto;gap:8px}
+  .ntc select{width:100%}
+  .ntc input,.ntc .send{grid-column:1/-1;width:100%;min-width:0}
+  .ntc button{width:auto!important;margin:0!important}
+  .ntme{float:none;display:flex;align-items:center;gap:6px;margin-top:6px}
+}
+
+@media (max-width:760px){
+  #app table.lines.odl td:first-child{display:block;grid-column:1/-1}
+  #app table.lines.odl td{width:auto!important}
+  #app table.lines.odl tr td:nth-child(1)::before{content:"品番・品名"!important}
+  #app table.lines.odl tr td:nth-child(2)::before{content:"数量"!important}
+  #app table.lines.odl tr td:nth-child(3)::before{content:"単価"!important}
+  #app table.lines.odl tr td:nth-child(4)::before{content:"注番"!important}
+  #app table.lines.odl td:last-child{position:absolute;top:4px;right:6px}
+  #app table.lines.odl td:last-child::before{content:none!important}
+  .kpick{display:flex!important;flex-wrap:wrap;gap:6px}
+  .kpick label{width:auto!important;flex:0 0 auto;margin:0!important}
+  .ntc button{white-space:nowrap;padding:8px 10px}
+}
 </style>
 </head>
 <body data-theme="a">
@@ -744,7 +799,7 @@ function render(){
     <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span>${(()=>{ const n=unreadN(); return `<button class="${n?'b':'w'} sm" onclick="go('home')" title="お知らせ">🔔${n?' '+n:''}</button>`; })()}<b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
     (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.filter(x=>!x[2]||x[0]===tab).map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
   try{ const tr=document.getElementById('topr'); if(!window._jt){ const hj=document.querySelector('header .jump'), ht=document.querySelector('header .theme'); if(hj&&ht) window._jt=[hj,ht]; } if(tr&&tr.append&&window._jt) tr.append(...window._jt); }catch(e){}
-  const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
+  const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('pageTitle').parentElement.style.display = tab==='home' ? 'none' : ''; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
   const UG=urgentList();
   document.getElementById('app').innerHTML = (UG.length?`<div onclick="go('home')" style="cursor:pointer;background:#dc2626;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:16px"><b>🚨 至急 ${UG.length}件</b>　${UG.slice(0,3).map(n=>esc(n.from)+'：'+esc(n.text)).join('　／　')}${UG.length>3?'　ほか':''}<small style="float:right;opacity:.9">${tab==='home'?'下のお知らせで確認':'ホームで見る ›'}</small></div>`:'') + VIEWS[tab]();
   { const n=unreadN(); if(window._unr!==undefined && n>window._unr) toast(UG.length>(window._ug||0)?'🚨 至急のお知らせが届きました':'🔔 お知らせが届きました（ホームで見られます）'); window._unr=n; window._ug=UG.length; if(tab==='home') markRead(); }
@@ -789,14 +844,14 @@ function noticeCard(){
   const others=[...new Set([NT_ALL,...STAFF,...(S.users||[])])].filter(u=>u!==m&&u!==who());
   const kb=(k,t)=>`<button class="${ntKind===k?'b':'w'} sm" onclick="ntKind='${k}';render()">${t}</button>`;
   const nm=meName();
-  return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること<span style="float:right;font-size:13px;font-weight:400">${nm?`このパソコン：<b>${esc(nm)}</b> <button class="w sm" onclick="setMe('')">かえる</button>`:''}</span></h2>
+  return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること<span class="ntme">${nm?`このパソコン：<b>${esc(nm)}</b> <button class="w sm" onclick="setMe('')">かえる</button>`:''}</span></h2>
     ${nm?'':`<div class="warn" style="margin-bottom:12px"><b>このパソコンを使うのはだれですか？</b>（あなた宛てのお知らせが届くようになります）<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${STAFF.map(n=>`<button class="b" style="font-size:16px;padding:8px 18px" onclick="setMe('${esc(n)}')">${esc(n)}</button>`).join('')}</div></div>`}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-      <select onchange="ntSetTo(this.value)">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select><span class="note">へ</span>
+    <div class="ntc">
+      <select onchange="ntSetTo(this.value)">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select>
       ${kb('msg','メッセージ')}${kb('task','やること')}
       <button class="w sm" onclick="ntUrg=!ntUrg;render()" style="${ntUrg?'background:#dc2626;color:#fff;border-color:#dc2626':'color:#dc2626;border-color:#fca5a5'}">${ntUrg?'✔ 至急':'至急'}</button>
       <input id="ntText" value="${esc(ntDraft)}" oninput="ntDraft=this.value" onfocus="if(this.value===greet(ntTo))this.setSelectionRange(this.value.length,this.value.length)" placeholder="${ntKind==='task'?'例：橋本スプリングに納期の電話をする':'例：明日の配達は午後になります'}" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'&&!event.isComposing)ntSend()">
-      <button class="b" onclick="ntSend()">送る</button>
+      <button class="b send" onclick="ntSend()">送る</button>
     </div>
     ${L.length?`<div>${L.map(n=>{ const isNew=n.from!==m && n.at>seen; const task=n.kind==='task';
       const red=n.urgent&&!n.done; return `<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-top:1px solid #e5e7eb;${red?'background:#fef2f2;border-left:4px solid #dc2626;color:#991b1b;':''}${n.done?'opacity:.5':''}">
@@ -817,39 +872,24 @@ VIEWS.home = () => {
   // 締め日が来たのに、まだ請求書を出していない得意先
   const prevM=(()=>{ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return ymd(d).slice(0,7); })();
   const dueClose=S.customers.filter(c=>c.closingDay!==-1).filter(c=>{ for(const m of [prevM,ym]){ const [y,mm]=m.split('-').map(Number); const to=closeDate(y,mm,+c.closingDay||0); if(to>td) continue; const li=lastInvoice(c.id); if((!li||li.periodTo<to) && calcInvoice(c.id,to,'carry').hasTx) return true; } return false; });
-  const days=[]; for(let i=13;i>=0;i--){ const ds=addDays(td,-i); days.push({d:+ds.slice(8),v:S.slips.filter(x=>x.date===ds).reduce((a,x)=>a+slipNet(x),0)}); }
-  const max=Math.max(1,...days.map(x=>x.v));
-  const recent=[...S.slips].sort((a,b)=>b.no-a.no).slice(0,6);
-  const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
+  const nOrd=(S.orders||[]).filter(o=>!o.slipId).length;
+  const T=[[dueClose.length,false,'締め日が来た得意先','請求書をまだ発行していません',"go('bill')"],
+    [over.length,true,'入金の期日すぎ',yen(overAmt)+' 円がまだ入っていません',"go('due')"],
+    [unsent.length,false,'まだ送っていない請求書','郵送・メールしたら「送付済」に',"go('billList')"],
+    [nOrd,false,'台帳で、まだ納品書にしていないもの','「納品書にする」で作れます',"go('ord')"]].filter(x=>x[0]);
+  const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${red?'red':''}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
+  const go4=[['ord','☰','納品書台帳'],['slip','✚','納品書を作る'],['pay','¥','入金伝票'],['bill','✉','請求書']];
   return `
-  <div class="hello"><h2 data-sub="${meName()?'今日やること　':''}${wa(today())}　${esc(S.company.name||'')}">${meName()?esc(meName())+'さん、お疲れ様です':'今日やること'}</h2></div>
+  <div class="hi2"><b>${meName()?esc(meName())+'さん、お疲れ様です':'お疲れ様です'}</b><span>${wa(today())}</span></div>
   ${noticeCard()}
-  <div class="flow"><button onclick="go('slip')"><em>1</em>納品書を作る</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
-  <div class="two">
-    <div class="card"><h2>やり残し</h2><div class="todo">
-      ${todo(dueClose.length,false,'締め日が来た得意先','請求書をまだ発行していません',"go('bill')")}
-      ${todo(over.length,true,'入金の期日すぎ',over.length?yen(overAmt)+' 円がまだ入っていません':'ありません',"go('due')")}
-      ${todo(unsent.length,false,'まだ送っていない請求書','郵送・メールしたら「送付済」に',"go('billList')")}
-      ${todo((S.orders||[]).filter(o=>!o.slipId).length,false,'納品書台帳で、まだ納品書にしていないもの','現場で入れた分です。「納品書にする」で作れます',"go('ord')")}
-      ${todo(notYet.length,false,'まだ請求していない納品書','締めのときに請求書に入ります',"go('issue')")}
-    </div></div>
-    <div>
-      <div class="grid" style="margin-bottom:18px;grid-template-columns:repeat(2,minmax(0,1fr))">
-        <div class="stat">今月の売上（税抜）<b>${yen(mS.reduce((a,s)=>a+slipNet(s),0))}<small>円</small></b><span class="note">伝票 ${mS.length} 枚</span></div>
-        <div class="stat">今月の入金<b>${yen(mP.reduce((a,p)=>a+payTotal(p),0))}<small>円</small></b><span class="note">${mP.length} 件</span></div>
-        <div class="stat" style="grid-column:1/-1">これから入る予定のお金（請求済の分）<b>${yen(overAmt+soonAmt)}<small>円</small></b>
-          <div class="splitnum"><span>期日前 <b>${yen(soonAmt)}</b> 円</span><span style="color:var(--ng)">期日すぎ <b style="color:var(--ng)">${yen(overAmt)}</b> 円</span></div></div>
-      </div>
-      <div class="card"><h2>この2週間の売上</h2>
-        <div class="bars">${days.map(x=>`<div class="${x.v?'has':''}" style="height:${Math.max(3,x.v/max*100)}%" title="${x.d}日 ${yen(x.v)}円"><span>${x.d}</span></div>`).join('')}</div><div style="height:18px"></div></div>
-    </div>
+  <div class="go4">${go4.map(([t,ic,l])=>`<button onclick="go('${t}')"><i>${ic}</i>${l}</button>`).join('')}</div>
+  <div class="card"><h2>やり残し</h2>${T.length?`<div class="todo">${T.map(x=>todo(...x)).join('')}</div>`:'<p style="margin:4px 0;font-size:15px">✔ やり残しはありません</p>'}</div>
+  <div class="nums">
+    <div><span>今月の売上（税抜）</span><b>${yen(mS.reduce((a,s)=>a+slipNet(s),0))}<small>円</small></b></div>
+    <div><span>今月の入金</span><b>${yen(mP.reduce((a,p)=>a+payTotal(p),0))}<small>円</small></b></div>
+    <div><span>これから入るお金</span><b>${yen(overAmt+soonAmt)}<small>円</small></b>${overAmt?`<em>うち期日すぎ ${yen(overAmt)}円</em>`:''}</div>
   </div>
-  ${(()=>{ const seen={}, rc=[]; [...S.slips].sort((a,b)=>b.no-a.no).forEach(x=>{ if(!seen[x.customerId] && rc.length<4){ seen[x.customerId]=1; rc.push(x); } }); return rc.length?`<div class="card"><h2>前の得意先で、納品書をもう1枚</h2><div class="again">${rc.map(x=>{ const cu=cust(x.customerId); return `<button onclick="newDraft('${cu.id}');go('slip');focusQty()"><span class="av">${esc((cu.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span><b>${esc(cu.name)}</b><small>前回 ${waS(x.date)}・${yen(slipNet(x))}円</small><em>＋ 新しい納品書</em></button>`; }).join('')}</div></div>`:''; })()}
-  <div class="card"><h2>最近の納品書</h2>
-    <table><tr><th>伝票番号</th><th>売上日</th><th>得意先</th><th class="n">金額（税抜）</th><th>状態</th></tr>
-    ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「納品書を作る」から作ってください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
-    </table></div>
-  <div class="warn"><b>データの置き場所：</b>このパソコンのこのブラウザの中にだけ保存され、ネットには送られません。ほかのパソコンとは共有されないので、<b>月に1回は「控え（バックアップ）」でファイルに保存</b>してください。同じ画面を2つのタブで同時に開かないでください。</div>`;
+  ${CL.on?'':`<div class="warn"><b>データの置き場所：</b>このパソコンの中だけに保存されています。月に1回は「控え（バックアップ）」でファイルに保存してください。</div>`}`;
 };
 
 // ---------- 商品の検索（品名を打つと候補が出る。名前の一部・コード・「0.5 10」のように区切っても探せる） ----------
@@ -926,7 +966,7 @@ VIEWS.ord = () => {
     </div>
     <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
     ${step(2,'品番・品名・数量・単価・注番')}
-    <table class="lines" style="width:100%"><tr><th>品番・品名</th><th>数量</th><th>単価</th><th>注番</th><th></th></tr>
+    <table class="lines odl" style="width:100%"><tr><th>品番・品名</th><th>数量</th><th>単価</th><th>注番</th><th></th></tr>
     ${od.lines.map((l,i)=>`<tr>
       <td style="width:50%"><input value="${esc(l.name)}" placeholder="品番か品名を何文字か" autocomplete="off" oninput="sugg(this,'od',${i})" onkeydown="suggKey(event)" onblur="suggHide()" onchange="if(!suggJust())odName(${i},this.value)" style="${big};width:100%"></td>
       <td><input type="number" step="any" value="${l.qty}" style="${big};width:120px" onchange="od.lines[${i}].qty=this.value;render()"></td>
