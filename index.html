@@ -445,7 +445,7 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 <nav id="nav"></nav>
 <header>
   <div><div class="crumb" id="crumb"></div><h1 id="pageTitle">ホーム</h1></div>
-  <div class="jump" title="JDLと同じ番号で移動できます（103 売上伝票・104 伝票発行・3 入金伝票・4 請求発行・8 共有マスター）"><span>🔎</span><input id="jump" placeholder="番号で移動（例 103）"><kbd>/</kbd></div>
+  <div class="jump" title="JDLと同じ番号で移動できます（103 納品書を作る・104 納品書の一覧・3 入金伝票・4 請求発行・8 共有マスター）"><span>🔎</span><input id="jump" placeholder="番号で移動（例 103）"><kbd>/</kbd></div>
   <div class="theme"><button id="thA" onclick="setTheme('a')">紺</button><button id="thB" onclick="setTheme('b')">大きい文字</button></div>
 </header>
 <main id="app"></main>
@@ -591,7 +591,7 @@ function calcInvoice(cid, to, mode){
 const ICO={home:'⌂',est:'✎',ord:'☰',slip:'✚',issue:'⎙',pay:'¥',bill:'✉',billList:'▤',ar:'▥',due:'◷',ledger:'❏',daily:'▦',anl:'↗',link:'⇄',carry:'↻',master:'◉',import:'⇩',company:'⌂',env:'⛁'};
 const MENU = [
   {t:'ホーム',items:[['home','ホーム']]},
-  {t:'売上',items:[['slip','売上伝票'],['issue','伝票発行（納品書）'],['est','見積書',1],['ord','受注伝票',1]]},
+  {t:'売上',items:[['slip','納品書を作る'],['issue','納品書の一覧・印刷'],['est','見積書',1],['ord','受注伝票',1]]},
   {t:'入金',items:[['pay','入金伝票'],['due','入金予定']]},
   {t:'請求',items:[['bill','請求書を発行'],['billList','請求一覧・送付']]},
   {t:'帳簿',items:[['ar','売掛管理'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
@@ -637,13 +637,13 @@ VIEWS.home = () => {
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   return `
   <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2><button class="w sm" onclick="sample()">練習用のデータを入れる</button></div>
-  <div class="flow"><button onclick="go('slip')"><em>1</em>売上伝票</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
+  <div class="flow"><button onclick="go('slip')"><em>1</em>納品書を作る</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
   <div class="two">
     <div class="card"><h2>やり残し</h2><div class="todo">
       ${todo(dueClose.length,false,'締め日が来た得意先','請求書をまだ発行していません',"go('bill')")}
       ${todo(over.length,true,'入金の期日すぎ',over.length?yen(overAmt)+' 円がまだ入っていません':'ありません',"go('due')")}
       ${todo(unsent.length,false,'まだ送っていない請求書','郵送・メールしたら「送付済」に',"go('billList')")}
-      ${todo(notYet.length,false,'まだ請求していない売上伝票','締めのときに請求書に入ります',"go('issue')")}
+      ${todo(notYet.length,false,'まだ請求していない納品書','締めのときに請求書に入ります',"go('issue')")}
     </div></div>
     <div>
       <div class="grid" style="margin-bottom:18px;grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -656,10 +656,10 @@ VIEWS.home = () => {
         <div class="bars">${days.map(x=>`<div class="${x.v?'has':''}" style="height:${Math.max(3,x.v/max*100)}%" title="${x.d}日 ${yen(x.v)}円"><span>${x.d}</span></div>`).join('')}</div><div style="height:18px"></div></div>
     </div>
   </div>
-  ${(()=>{ const seen={}, rc=[]; [...S.slips].sort((a,b)=>b.no-a.no).forEach(x=>{ if(!seen[x.customerId] && rc.length<4){ seen[x.customerId]=1; rc.push(x); } }); return rc.length?`<div class="card"><h2>前の得意先で、売上伝票をもう1枚</h2><div class="again">${rc.map(x=>{ const cu=cust(x.customerId); return `<button onclick="newDraft('${cu.id}');go('slip');focusQty()"><span class="av">${esc((cu.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span><b>${esc(cu.name)}</b><small>前回 ${waS(x.date)}・${yen(slipNet(x))}円</small><em>＋ 新しい伝票</em></button>`; }).join('')}</div></div>`:''; })()}
-  <div class="card"><h2>最近の売上伝票</h2>
+  ${(()=>{ const seen={}, rc=[]; [...S.slips].sort((a,b)=>b.no-a.no).forEach(x=>{ if(!seen[x.customerId] && rc.length<4){ seen[x.customerId]=1; rc.push(x); } }); return rc.length?`<div class="card"><h2>前の得意先で、納品書をもう1枚</h2><div class="again">${rc.map(x=>{ const cu=cust(x.customerId); return `<button onclick="newDraft('${cu.id}');go('slip');focusQty()"><span class="av">${esc((cu.name||'').replace(/（見本）|株式会社|有限会社/g,'').slice(0,1))}</span><b>${esc(cu.name)}</b><small>前回 ${waS(x.date)}・${yen(slipNet(x))}円</small><em>＋ 新しい納品書</em></button>`; }).join('')}</div></div>`:''; })()}
+  <div class="card"><h2>最近の納品書</h2>
     <table><tr><th>伝票番号</th><th>売上日</th><th>得意先</th><th class="n">金額（税抜）</th><th>状態</th></tr>
-    ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「売上伝票」から入れてください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
+    ${recent.map(s=>`<tr class="click" onclick="openSlip('${s.id}')"><td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td class="n">${yen(slipNet(s))}</td><td>${slipChip(s)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだありません。「納品書を作る」から作ってください。練習するときは右上の「練習用のデータを入れる」。</td></tr>'}
     </table></div>
   <div class="warn"><b>データの置き場所：</b>このパソコンのこのブラウザの中にだけ保存され、ネットには送られません。ほかのパソコンとは共有されないので、<b>月に1回は「控え（バックアップ）」でファイルに保存</b>してください。同じ画面を2つのタブで同時に開かないでください。</div>`;
 };
@@ -698,15 +698,15 @@ VIEWS.slip = () => {
     ${draft.id&&!locked?`<button class="w danger" onclick="delSlip('${draft.id}')">削除</button>`:''}
     <span style="flex:1"></span>
     <select class="nof" id="pkind" onchange="slipKind=this.value">${kindOpts()}</select>
-    <button class="w" onclick="saveSlip()">登録だけ <kbd>F12</kbd></button>
-    <button class="b" onclick="saveSlip(true)">登録して印刷</button>
+    <button class="w" onclick="saveSlip()">保存だけ <kbd>F12</kbd></button>
+    <button class="b" onclick="saveSlip(true)">納品書を作って印刷</button>
   </div>
   ${locked?'<div class="warn" style="margin-bottom:14px">この伝票は請求書を発行済み（締め済み）なので、直せません。見るだけです。</div>':''}
   <div class="slipgrid"><div class="card">
     ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
     <div class="slipHead">
       <label>取引区分<select onchange="draft.kind=this.value;render()"><option ${draft.kind==='掛売上'?'selected':''}>掛売上</option><option ${draft.kind==='現金売上'?'selected':''}>現金売上</option></select></label>
-      <label>伝票番号<input class="nof code" value="${draft.no}" readonly tabindex="-1"></label>
+      <label>納品書No.<input class="nof code" value="${draft.no}" readonly tabindex="-1"></label>
       <label>売上日<input type="date" value="${draft.date}" onchange="draft.date=this.value;if(!draft.billEdited)draft.billDate=this.value;render()"><span class="wa">${wa(draft.date)}</span></label>
       <label>請求日<input type="date" value="${draft.billDate}" onchange="draft.billDate=this.value;draft.billEdited=true;render()"><span class="wa">${wa(draft.billDate)}</span></label>
       <div class="side">
@@ -720,7 +720,7 @@ VIEWS.slip = () => {
       <label>担当者<input value="${esc(draft.staff)}" onchange="draft.staff=this.value"></label>
       <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
     </div>
-    ${draft.filled&&!draft.id?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「登録して印刷」</b>を押せば納品書が出ます。</div>`:''}
+    ${draft.filled&&!draft.id?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「納品書を作って印刷」</b>を押してください。</div>`:''}
     ${c?recentBox(c):''}
     <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
     <datalist id="itemlist">${S.items.map(it=>`<option value="${esc(it.code)}">${esc(it.name)}　${fp(it.price)}</option>`).join('')}</datalist>
@@ -775,7 +775,7 @@ function saveSlip(andPrint){
     Object.assign(s,{kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}); }
   else { S.seq.slip++; s={id:uid(),no:S.seq.slip,kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}; S.slips.push(s); }
   formErr=''; save(); const kind=document.getElementById('pkind')?.value||slipKind;
-  toast(`伝票 ${s.no} を登録しました`);
+  toast(`納品書 ${s.no} を作りました（売上にも入りました）`);
   newDraft(); render(); if(andPrint) printSlips([s.id], kind);
 }
 function callSlip(no){ const s=S.slips.find(x=>String(x.no)===String(no).trim()); if(s) openSlip(s.id); else alert('その伝票番号はありません'); }
@@ -960,7 +960,7 @@ function mailInv(id){ const i=S.invoices.find(x=>x.id===id); const c=cust(i.cust
   const body=`${i.snap.name}\n${i.snap.dept?i.snap.dept+'\n':''}${(c.emailName||i.snap.emailName)?(c.emailName||i.snap.emailName)+' 様\n':'ご担当者様\n'}\nいつもお世話になっております。${co.name||''}です。\n${waM(i.month)}分（${wa(i.periodTo)}締め）の請求書をお送りいたします。\n\n今回ご請求額：${yen(i.total)}円\nお支払期日：${wa(dueFor(c,i.periodTo))}\n\n添付のPDFをご確認のうえ、お受け取りのご連絡をいただけますと幸いです。\nどうぞよろしくお願いいたします。\n\n${co.name||''}\n${co.tel?'TEL '+co.tel:''}`;
   location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
   toast('メールソフトを開きます（開かないときは、メールソフトの設定が必要です）。PDFは手で添付してください'); }
-function undoInv(id){ if(!confirm('この請求書の発行を取り消しますか？（売上伝票と入金伝票はまた直せるようになります）')) return; S.invoices=S.invoices.filter(i=>i.id!==id); S.slips.forEach(s=>{ if(s.invoiceId===id) delete s.invoiceId; }); blOpen=null; save(); render(); }
+function undoInv(id){ if(!confirm('この請求書の発行を取り消しますか？（納品書と入金伝票はまた直せるようになります）')) return; S.invoices=S.invoices.filter(i=>i.id!==id); S.slips.forEach(s=>{ if(s.invoiceId===id) delete s.invoiceId; }); blOpen=null; save(); render(); }
 
 // ---------- 売掛管理（月次） ----------
 let arMonth=null;
@@ -1032,7 +1032,7 @@ VIEWS.daily = () => {
   <table><tr><th>日</th><th class="n">掛売上</th><th class="n">現金売上（税込）</th><th class="n">伝票消費税</th>${cols.map(k=>`<th class="n">入金:${k}</th>`).join('')}</tr>
   ${rows.join('')||`<tr><td colspan="${cols.length+4}" class="note">この月はまだありません</td></tr>`}
   <tr class="sum"><td>合計</td><td class="n">${yen(T.cr)}</td><td class="n">${yen(T.ca)}</td><td class="n">${yen(T.tx)}</td>${cols.map(k=>`<td class="n">${yen(T[k])}</td>`).join('')}</tr></table>
-  <p class="note">売上伝票と入金伝票を入れるだけで、自動でできます（伝票に書き写す手間をなくすため）。</p></div>`;
+  <p class="note">納品書と入金伝票を入れるだけで、自動でできます（伝票に書き写す手間をなくすため）。</p></div>`;
 };
 
 // ---------- 共有マスター（管理） ----------
