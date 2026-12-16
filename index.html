@@ -1114,7 +1114,7 @@ VIEWS.daily = () => {
 };
 
 // ---------- 共有マスター（管理） ----------
-let mTab='cust', mSel=null, mQ='';
+let mTab='cust', mSel=null, mQ='', mNewItem=null;
 const CD_OPTS=[5,10,15,20,25,0,-1];
 VIEWS.master = () => {
   const q=mQ.trim();
@@ -1124,9 +1124,9 @@ VIEWS.master = () => {
     <button class="w" onclick="go('import')">ファイルから取り込む</button>
     <button class="b" onclick="${mTab==='cust'?'addCust()':'addItem()'}">＋ 追加</button></div>`;
   if(mTab==='item'){
-    const L=S.items.filter(it=>!q||it.code.includes(q)||it.name.includes(q)).sort((a,b)=>a.code.localeCompare(b.code,'ja',{numeric:true}));
+    const L=S.items.filter(it=>!q||it.code.includes(q)||it.name.includes(q)).sort((a,b)=>(b.id===mNewItem)-(a.id===mNewItem)||a.code.localeCompare(b.code,'ja',{numeric:true}));
     return head+`<div class="card"><table><tr><th>商品コード</th><th>商品名</th><th>単位</th><th class="n">原価</th><th class="n">単価（バラ）</th><th class="n">単価（ケース）</th><th>税率</th><th></th></tr>
-    ${L.slice(0,300).map(it=>`<tr><td><input class="code nof" value="${esc(it.code)}" onchange="updI('${it.id}','code',this.value.trim())"></td><td><input class="nof" value="${esc(it.name)}" style="width:240px" onchange="updI('${it.id}','name',this.value)"></td><td><input class="nof" value="${esc(it.unit)}" style="width:56px" onchange="updI('${it.id}','unit',this.value)"></td>
+    ${L.slice(0,300).map(it=>`<tr${it.id===mNewItem?' class="sel"':''}><td><input class="code nof" value="${esc(it.code)}" onchange="updI('${it.id}','code',this.value.trim())"></td><td><input class="nof" value="${esc(it.name)}" style="width:240px" ${it.id===mNewItem?'id="newItemName"':''} onchange="updI('${it.id}','name',this.value)"></td><td><input class="nof" value="${esc(it.unit)}" style="width:56px" onchange="updI('${it.id}','unit',this.value)"></td>
       <td><input class="nof" type="number" step="any" value="${it.cost||''}" style="width:100px" onchange="updI('${it.id}','cost',+this.value)"></td><td><input class="nof" type="number" step="any" value="${it.price}" style="width:110px" onchange="updI('${it.id}','price',+this.value)"></td><td><input class="nof" type="number" step="any" value="${it.priceCase||''}" style="width:110px" onchange="updI('${it.id}','priceCase',+this.value)"></td>
       <td><select class="nof" onchange="updI('${it.id}','taxRate',+this.value)"><option value="10" ${it.taxRate==10?'selected':''}>10%</option><option value="8" ${it.taxRate==8?'selected':''}>8%</option></select></td><td><button class="x nof" onclick="delItem('${it.id}')">削除</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">ありません</td></tr>'}</table>${L.length>300?`<p class="note">先頭300件を表示中（さがす欄でしぼりこめます）</p>`:''}</div>`;
   }
@@ -1150,7 +1150,7 @@ function custForm(c){
 function updC(id,k,v){ const c=S.customers.find(x=>x.id===id); if(['closingDay','payMonth','payDay','opening'].includes(k)) v=+v||0; if(k==='code'){ v=String(v).trim(); if(/^\d+$/.test(v)) v=v.padStart(6,'0'); if(S.customers.some(x=>x.id!==id&&x.code===v)){ alert('そのコードはもう使われています'); render(); return; } } c[k]=v; save(); render(); }
 function updI(id,k,v){ const it=S.items.find(x=>x.id===id); if(k==='code' && S.items.some(x=>x.id!==id&&x.code===v)){ alert('その商品コードはもう使われています'); render(); return; } it[k]=v; save(); }
 function addCust(){ let n=S.customers.length+1; let code; do{ code=String(n++).padStart(6,'0'); }while(S.customers.some(c=>c.code===code)); const c={id:uid(),code,name:'新しい得意先',dept:'',honorific:'御中',closingDay:0,payMonth:1,payDay:0,payMethod:'振込',feeBy:'自社',taxUnit:'inv',opening:0}; S.customers.push(c); mTab='cust'; mSel=c.id; save(); render(); }
-function addItem(){ let n=S.items.length+1; let code; do{ code='1-'+(n++); }while(S.items.some(i=>i.code===code)); S.items.push({id:uid(),code,name:'新しい商品',unit:'個',cost:0,price:0,priceCase:0,taxRate:10}); mTab='item'; mQ=''; save(); render(); }
+function addItem(){ let n=S.items.length+1; let code; do{ code='1-'+(n++); }while(S.items.some(i=>i.code===code)); const it={id:uid(),code,name:'新しい商品',unit:'個',cost:0,price:0,priceCase:0,taxRate:10}; S.items.push(it); mTab='item'; mQ=''; mNewItem=it.id; save(); render(); window.scrollTo(0,0); const e=document.getElementById('newItemName'); if(e){ e.focus(); e.select(); } toast('商品を追加しました（いちばん上の行）'); }
 function delCust(id){ if(S.slips.some(s=>s.customerId===id)||S.payments.some(p=>p.customerId===id)){ alert('この得意先には伝票があるので削除できません'); return; } if(confirm('この得意先を削除しますか？')){ S.customers=S.customers.filter(c=>c.id!==id); mSel=null; save(); render(); } }
 function delItem(id){ if(confirm('この商品を削除しますか？')){ S.items=S.items.filter(i=>i.id!==id); save(); render(); } }
 
