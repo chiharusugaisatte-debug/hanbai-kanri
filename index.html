@@ -637,6 +637,7 @@ table td{border-bottom:1px solid #d5dbe5!important}
 .stickfoot .totals{margin:0;flex:1}
 .stickfoot .mainbtn{margin:0;position:static}
 @media(max-width:760px){.stickfoot{bottom:calc(76px + env(safe-area-inset-bottom));margin:10px -16px -16px;padding:10px 16px}}
+.paycard{overflow:visible}
 </style>
 </head>
 <body data-theme="a">
@@ -1185,7 +1186,7 @@ VIEWS.pay = () => {
   <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button></div>
   ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
   <div class="two">
-    <div class="card">
+    <div class="card paycard">
       <div class="slipHead">
         <label>伝票番号<input class="nof code" value="${pd.no}" readonly tabindex="-1"></label>
         <label>入金日<input type="date" value="${pd.date}" onchange="pd.date=this.value;render()"><span class="wa">${wa(pd.date)}</span></label>
