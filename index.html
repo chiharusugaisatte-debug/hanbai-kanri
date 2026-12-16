@@ -666,8 +666,9 @@ VIEWS.home = () => {
 
 // ---------- 売上伝票（日次） ----------
 let draft=null;
+const STAFF=['飯塚','友利','坂田','菅井'];
 function blankLine(){ return {code:'',name:'',qty:'',unit:'',price:'',cost:'',taxRate:10,note:''}; }
-function newDraft(keepCust){ const d=today(); draft={id:null,no:S.seq.slip+1,kind:'掛売上',date:d,billDate:d,billEdited:false,customerId:keepCust||'',staff:'',memo:'',lines:[blankLine()]}; if(keepCust) fillLast(keepCust); }
+function newDraft(keepCust){ const d=today(); draft={id:null,no:S.seq.slip+1,kind:'掛売上',date:d,billDate:d,billEdited:false,customerId:keepCust||'',staff:S.lastStaff||'',memo:'',lines:[blankLine()]}; if(keepCust) fillLast(keepCust); }
 // 得意先を選んだら、その得意先の前回の伝票の商品・単価を入れておく（数量だけ空ける）
 function fillLast(cid){ if(draft.lines.some(l=>l.code||l.name)) return false;
   const last=[...S.slips].filter(x=>x.customerId===cid).sort((a,b)=>b.no-a.no)[0]; if(!last) return false;
@@ -717,7 +718,7 @@ VIEWS.slip = () => {
     <div class="slipHead">
       <label><span>得意先<span class="req">※必須</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="pickCust(this.value)" list="custlist"></label>
       <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span><em>消費税：${!isCredit(draft)?'伝票ごと（現金売上）':tu==='slip'?'伝票単位':'締日単位'}　締日：${cdLabel(c.closingDay)}</em>`:'<span class="note">得意先コードか名前を入れてください（例：101 → 000101、「橋本」）</span>'}</div>
-      <label>担当者<input value="${esc(draft.staff)}" onchange="draft.staff=this.value"></label>
+      <label>担当者<select onchange="draft.staff=this.value;S.lastStaff=this.value"><option value="">（選ぶ）</option>${[...new Set([...STAFF,draft.staff].filter(Boolean))].map(n=>`<option ${n===draft.staff?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
     </div>
     ${draft.filled&&!draft.id?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「納品書を作って印刷」</b>を押してください。</div>`:''}
