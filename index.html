@@ -937,7 +937,7 @@ VIEWS.bill = () => {
       ${open?`<table style="margin-top:10px"><tr><th>コード</th><th>得意先名</th><th class="n">前回請求額</th><th class="n">入金額</th><th class="n">御買上額</th><th class="n">消費税額等</th><th class="n">今回請求額</th></tr>
         ${g.T.map(({c,v})=>`<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="n">${yen(v.prev)}</td><td class="n">${yen(v.paid)}</td><td class="n">${yen(v.sales)}</td><td class="n">${yen(v.tax)}</td><td class="n"><b>${yen(v.total)}</b></td></tr>`).join('')}</table>`:''}
     </div>`; }).join('') : `<div class="soonbox" style="padding:24px"><b>いま発行する請求書はありません</b>締め日が来ると、ここに出てきます。</div>`}
-    <p class="note">発行すると、その期間の売上伝票・入金伝票は直せなくなります（請求書と数字がずれないように）。まちがえたときは「請求一覧」の「発行の取り消し」で戻せます。</p>
+    <p class="note">発行すると、その期間の納品書・入金伝票は直せなくなります（請求書と数字がずれないように）。まちがえたときは「請求一覧」の「発行の取り消し」で戻せます。</p>
     <p style="margin-bottom:0"><button class="w nof" onclick="bfAdv=!bfAdv;render()">${bfAdv?'▲ くわしい設定をとじる':'▼ くわしい設定で発行する（月・締日・得意先をえらぶ）'}</button></p></div>`;
   if(!bfAdv) return easy;
   return easy + advBill();
