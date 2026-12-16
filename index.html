@@ -988,7 +988,7 @@ VIEWS.slip = () => {
     <button class="w" onclick="stepSlip(-1)">‹ 前頁</button><button class="w" onclick="stepSlip(1)">次頁 ›</button>
     <button class="w" onclick="copySlip()">複写</button>
     <span style="flex:1"></span>
-    <label class="inl">印刷するもの<select class="nof" id="pkind" onchange="slipKind=this.value">${kindOpts()}</select></label>
+    <span class="inl">印刷するもの ${kindPick()}</span>
     <button class="w" onclick="saveSlip()">保存だけ <kbd>F12</kbd></button>
   </div>`:''}
   ${locked?'<div class="warn" style="margin-bottom:14px">この伝票は請求書を発行済み（締め済み）なので、直せません。見るだけです。</div>':''}
@@ -1069,7 +1069,7 @@ function saveSlip(andPrint){
     Object.assign(s,{kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}); }
   else { S.seq.slip++; s={id:uid(),no:S.seq.slip,kind:draft.kind,date:draft.date,billDate:draft.billDate,customerId:draft.customerId,staff:draft.staff,memo:draft.memo,lines,taxUnit:(!isCredit(draft)||c.taxUnit==='slip')?'slip':'inv'}; S.slips.push(s); }
   if(draft.fromOrd){ const o=(S.orders||[]).find(x=>x.id===draft.fromOrd); if(o){ o.slipId=s.id; o.slipNo=s.no; } }
-  formErr=''; save(); const kind=document.getElementById('pkind')?.value||slipKind;
+  formErr=''; save(); const kind=[...slipKinds];
   toast(`納品書 ${s.no} を作りました（売上にも入りました）`);
   newDraft(); render(); if(andPrint) printSlips([s.id], kind);
 }
@@ -1099,15 +1099,15 @@ VIEWS.issue = () => {
     <div class="ftabs">${F.map(f=>`<button class="${f===isFilter?'on':''}" onclick="isFilter='${f}';isOpen=null;render()">${f}<span>${cnt(f)}</span></button>`).join('')}</div>
     <input class="nof" id="isq" placeholder="得意先・品名・伝票番号でさがす" value="${esc(isQ)}" style="width:230px" oninput="isQ=this.value;clearTimeout(window._isq);window._isq=setTimeout(()=>{isOpen=null;render();const e=document.getElementById('isq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)">
     <span style="flex:1"></span>
-    <select class="nof" id="ikind" onchange="slipKind=this.value">${kindOpts()}</select>
-    <button class="b" onclick="printSlips(${nSel?`Object.keys(issueSel).filter(k=>issueSel[k])`:JSON.stringify(list.map(s=>s.id)).replace(/"/g,"'")}, ikind.value)">${nSel?`チェックした${nSel}枚を印刷`:'この一覧をまとめて印刷'}</button></div>
+    ${kindPick()}
+    <button class="b" onclick="printSlips(${nSel?`Object.keys(issueSel).filter(k=>issueSel[k])`:JSON.stringify(list.map(s=>s.id)).replace(/"/g,"'")}, slipKinds)">${nSel?`チェックした${nSel}枚を印刷`:'この一覧をまとめて印刷'}</button></div>
   <div class="md">
     <div class="mdlist">${list.map(s=>{ const st=slipSt(s); return `<div class="isrow"><input type="checkbox" class="nof" title="まとめて印刷に入れる" ${issueSel[s.id]?'checked':''} onchange="issueSel['${s.id}']=this.checked;render()"><button class="${isOpen===s.id?'on':''}" onclick="isOpen='${s.id}';render()">
       <span class="av">${s.no}</span>
       <span class="mid"><b>${esc(cust(s.customerId).name)}</b><small>${waS(s.date)}・${esc(s.lines[0]?.name||'')}${s.lines.length>1?` 他${s.lines.length-1}行`:''}</small></span>
       <span class="rt"><b>${yen(slipNet(s))}</b><span class="chip ${SLIP_CHIP[st]}">${st}</span></span></button></div>`; }).join('')||'<p class="note" style="padding:20px">この条件の納品書はありません</p>'}</div>
     <div class="mddetail">${op?`<div class="card"><div class="toolbar" style="margin:0 0 12px"><h2 style="margin:0">No.${op.no}　${esc(cust(op.customerId).name)}</h2>${slipChip(op)}<span style="flex:1"></span>
-      <button class="w" onclick="openSlip('${op.id}')">開いて直す</button><button class="b" onclick="printSlips(['${op.id}'], ikind.value)">この納品書を印刷</button></div>
+      <button class="w" onclick="openSlip('${op.id}')">開いて直す</button><button class="b" onclick="printSlips(['${op.id}'], slipKinds)">この納品書を印刷</button></div>
       <div class="pvbox isdoc">${slipDoc(op,'納品書')}</div></div>`:''}</div>
   </div>`;
 };
@@ -1623,7 +1623,15 @@ function slipPages(s, kind){ const c=cust(s.customerId), co=S.company; const r=s
 const SET3='3枚セット（納品書・控・受領書）';
 let slipKind=SET3;
 const kindOpts=()=>[SET3,'納品書','納品書（控）','受領書','売上伝票'].map(k=>`<option ${k===slipKind?'selected':''}>${k}</option>`).join('');
-function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } const ks = kind===SET3 ? ['納品書','納品書（控）','受領書'] : [kind]; doPrint(ids.flatMap(id=>{ const s=S.slips.find(x=>x.id===id); return ks.flatMap(k=>slipPages(s, k)); }), 'land'); }
+// 印刷するものを、チェックで選ぶ（納品書と控だけ、など）。選んだものはこのパソコンに覚える
+const KINDS=['納品書','納品書（控）','受領書','売上伝票'];
+let slipKinds=(()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY+'-kinds')||'null'); if(Array.isArray(v)&&v.length) return v.filter(k=>KINDS.includes(k)); }catch(e){} return ['納品書','納品書（控）','受領書']; })();
+function kindPick(){ return `<span class="kpick" style="display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle">${KINDS.map(k=>`<label style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid ${slipKinds.includes(k)?'#2563eb':'#cbd5e1'};border-radius:8px;background:${slipKinds.includes(k)?'#e0ecff':'#fff'};cursor:pointer;font-weight:${slipKinds.includes(k)?700:400};white-space:nowrap"><input type="checkbox" class="nof" ${slipKinds.includes(k)?'checked':''} onchange="kindToggle('${k}',this)" style="width:16px;height:16px;margin:0">${k.replace('納品書（控）','控')}</label>`).join('')}</span>`; }
+function kindToggle(k,el){ slipKinds = el.checked ? KINDS.filter(x=>x===k||slipKinds.includes(x)) : slipKinds.filter(x=>x!==k);
+  try{ localStorage.setItem(KEY+'-kinds',JSON.stringify(slipKinds)); }catch(e){}
+  document.querySelectorAll('.kpick').forEach(w=>w.outerHTML=kindPick()); }
+function printSlips(ids, kind){ if(!ids.length){ alert('印刷する伝票を選んでください'); return; } const ks = Array.isArray(kind) ? KINDS.filter(k=>kind.includes(k)) : kind===SET3 ? ['納品書','納品書（控）','受領書'] : [kind];
+  if(!ks.length){ alert('印刷するもの（納品書・控・受領書・売上伝票）を1つ以上チェックしてください'); return; } doPrint(ids.flatMap(id=>{ const s=S.slips.find(x=>x.id===id); return ks.flatMap(k=>slipPages(s, k)); }), 'land'); }
 // 請求書（今まで使っていたJDLの請求書と同じ形・A4縦。明細は1枚 IV_ROWS 行、あふれたら2枚目へ）
 const IV_ROWS = 30;
 const INV_NOTE_DEF = '振込手数料は御社のご負担にてお願い申し上げます。';
