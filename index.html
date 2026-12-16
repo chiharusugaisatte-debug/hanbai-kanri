@@ -438,6 +438,11 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 
 /* ===== 納品書・納品書（控）・受領書（今まで使っていた控えと同じ形・A4横） ===== */
 @page land{size:A4 landscape;margin:8mm}
+/* ===== 振替伝票（コクヨ テ-10 に重ねて印字。位置は mm） ===== */
+.fdp{position:relative;overflow:hidden;background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;box-sizing:border-box}
+.fdp .fdt{position:absolute;white-space:nowrap;overflow:hidden;line-height:4.6mm;height:4.6mm}
+.fdp .fdr{position:absolute;left:0;top:0;width:100%;height:4.6mm}
+.fdp .fdg{position:absolute;top:0;text-align:center;line-height:4.6mm;font-family:"Courier New",monospace;font-size:11pt}
 .page.land{page:land}
 .nd{box-sizing:border-box;width:281mm;height:192mm;padding:2mm 3mm;background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:10.5pt;line-height:1.45;position:relative;overflow:hidden}
 .nd *{box-sizing:border-box}
@@ -1222,7 +1227,7 @@ VIEWS.issue = () => {
 
 // ---------- 入金伝票（日次） ----------
 let pd=null;
-function newPay(){ payMore=false; pd={id:null,no:S.seq.pay+1,date:today(),customerId:'',rows:Object.fromEntries(PAYROWS.map(k=>[k,''])),notes:{小切手:'',振込:'',手形No:'',手形期日:'',値引:''}}; }
+function newPay(){ payMore=false; pd={id:null,no:S.seq.pay+1,acct:S.lastAcct||FD().acct[0][0],date:today(),customerId:'',rows:Object.fromEntries(PAYROWS.map(k=>[k,''])),notes:{小切手:'',振込:'',手形No:'',手形期日:'',値引:''}}; }
 VIEWS.pay = () => {
   if(!pd) newPay();
   const c = pd.customerId ? cust(pd.customerId) : null;
@@ -1230,7 +1235,7 @@ VIEWS.pay = () => {
   const total = payTotal(pd);
   const recent=[...S.payments].sort((a,b)=>b.no-a.no).slice(0,30);
   const noteCell = k => k==='小切手'?`小切手No <input class="nof" style="width:110px" value="${esc(pd.notes.小切手)}" onchange="pd.notes.小切手=this.value">`
-    : k==='振込'?`銀行 <input class="nof" style="width:180px" value="${esc(pd.notes.振込)}" onchange="pd.notes.振込=this.value">`
+    : k==='振込'?`口座 <select class="nof" onchange="pd.acct=this.value;S.lastAcct=this.value">${acctOpts(pd.acct)}</select> 銀行 <input class="nof" style="width:150px" value="${esc(pd.notes.振込)}" onchange="pd.notes.振込=this.value">`
     : k==='手形'?`手形No <input class="nof" style="width:90px" value="${esc(pd.notes.手形No)}" onchange="pd.notes.手形No=this.value"> 期日 <input type="date" class="nof" value="${esc(pd.notes.手形期日)}" onchange="pd.notes.手形期日=this.value">`
     : k==='振込手数料'?`<span class="note">先方が差し引いた分（当方負担）</span>` : '';
   return `
@@ -1239,8 +1244,9 @@ VIEWS.pay = () => {
   ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
   <div class="two">
     <div class="card paycard">
+      ${pd.id?`<div class="errbox" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;display:flex;align-items:center;gap:10px">✏️ 入金伝票 <b>${pd.no}</b> を直しています。直したら「登録」で上書きします。<span style="flex:1"></span><button class="w sm" onclick="newPay();render()">やめる</button></div>`:''}
       <div class="slipHead">
-        <label>伝票番号<input class="nof code" value="${pd.no}" readonly tabindex="-1"></label>
+        <label>伝票番号<input class="nof code" value="${pd.id?pd.no:S.seq.pay+1}" readonly tabindex="-1"></label>
         <label>入金日<input type="date" value="${pd.date}" onchange="pd.date=this.value;render()"><span class="wa">${wa(pd.date)}</span></label>
         <label><span>得意先コード<span class="req">※必須</span></span><input class="code" list="custlist" placeholder="コードか名前" style="width:170px" value="${esc(c?c.code:'')}" onchange="pickPayCust(this.value)"></label>
         <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span>`:'<span class="note">得意先コードを入れてください</span>'}</div>
@@ -1259,7 +1265,8 @@ VIEWS.pay = () => {
     </div>`}
   </div>
   <div class="card"><h2>最近の入金伝票</h2><table><tr><th>伝票番号</th><th>入金日</th><th>得意先</th><th>内訳</th><th class="n">合計</th><th></th></tr>
-  ${recent.map(p=>{ const lt=lockedTo(p.customerId); const lk=lt&&p.date<=lt; return `<tr><td>${p.no}</td><td>${waS(p.date)}</td><td>${esc(cust(p.customerId).name)}</td><td class="note">${PAYROWS.filter(k=>+p.rows[k]).map(k=>k+' '+yen(p.rows[k])).join('　')}</td><td class="n">${yen(payTotal(p))}</td><td>${lk?'<span class="note">締め済</span>':`<button class="x nof" onclick="delPay('${p.id}')">削除</button>`}</td></tr>`; }).join('')||'<tr><td colspan="6" class="note">まだありません</td></tr>'}</table></div>`;
+  ${recent.map(p=>{ const lt=lockedTo(p.customerId); const lk=lt&&p.date<=lt; return `<tr><td>${p.no}</td><td>${waS(p.date)}</td><td>${esc(cust(p.customerId).name)}</td><td class="note">${PAYROWS.filter(k=>+p.rows[k]).map(k=>(k==='振込'?'振込('+(p.acct||FD().acct[0][0])+')':k)+' '+yen(p.rows[k])).join('　')}</td><td class="n">${yen(payTotal(p))}</td><td style="white-space:nowrap">${lk?'<span class="note">締め済</span>':`<button class="w sm nof" onclick="editPay('${p.id}')">直す</button> <button class="x nof" onclick="delPay('${p.id}')">削除</button>`}</td></tr>`; }).join('')||'<tr><td colspan="6" class="note">まだありません</td></tr>'}</table></div>
+  ${fdBox()}`;
 };
 
 // ---------- 銀行の入出金明細（CSV）から入金伝票を作る ----------
@@ -1290,7 +1297,7 @@ function bankParse(text, fname){
     const name=cNm.map(i=>String(r[i]||'').trim()).filter(Boolean).join(' ').trim();
     const key=date+'|'+amt+'|'+bkNorm(name); if(seen.has(key)){ skipped++; return; }
     rows.push(bankGuess({date,name,amt,key,cid:'',fee:'',on:false,why:''}, map)); });
-  bk={rows,file:fname,skipped}; tab='pay'; render();
+  bk={rows,file:fname,skipped,acct:S.lastBankAcct||FD().acct[0][0]}; tab='pay'; render();
   if(!rows.length) toast(skipped?`新しい入金はありません（${skipped}件は取り込み済み）`:'入金の行が見つかりませんでした'); }
 function bankGuess(x,map){ const n=bkNorm(x.name);
   if(n && map[n] && cust(map[n]).id){ x.cid=map[n]; x.why='名前で'; }
@@ -1305,6 +1312,7 @@ function bkCust(i,v){ const x=bk.rows[i]; v=String(v||'').trim(); let c=custByCo
 function bankBox(){ if(!bk) return '';
   const R=bk.rows, n=R.filter(x=>x.on&&x.cid).length;
   return `<div class="card" style="border:2px solid var(--acc)!important"><h2>🏦 銀行の明細から入金（${esc(bk.file||'')}）<button class="w sm" style="float:right" onclick="bk=null;render()">閉じる</button></h2>
+    <p style="margin:0 0 8px"><b>この明細の口座：</b><select class="nof" onchange="bk.acct=this.value;S.lastBankAcct=this.value">${acctOpts(bk.acct)}</select> <span class="note">（振替伝票の借方科目になります）</span></p>
     <p class="note" style="margin-top:0">得意先が空の行は、コードか名前を入れてください。一度ひもづけた振込名は覚えて、次から自動で当たります。${bk.skipped?`（前に取り込んだ ${bk.skipped} 件は出していません）`:''}</p>
     ${R.length?`<table><tr><th></th><th>入金日</th><th>振込の名前</th><th class="n">金額</th><th>得意先</th><th class="n">振込手数料</th><th></th></tr>
     ${R.map((x,i)=>{ const c=x.cid?cust(x.cid):null; const lt=x.cid?lockedTo(x.cid):''; const bad=lt&&x.date<=lt;
@@ -1318,10 +1326,10 @@ function bankBox(){ if(!bk) return '';
     :'<p>新しい入金はありません。</p>'}
   </div>`; }
 function bankSave(){ const L=bk.rows.filter(x=>x.on&&x.cid&&!(lockedTo(x.cid)&&x.date<=lockedTo(x.cid))); if(!L.length) return;
-  if(!confirm(`${L.length} 件の入金伝票を作ります。よろしいですか？`)) return;
+  if(!confirm(`${L.length} 件の入金伝票を作ります（合計 ${yen(L.reduce((a,x)=>a+x.amt+(+x.fee||0),0))} 円・口座 ${acctName(bk.acct)}）。よろしいですか？\n\n${L.map(x=>cust(x.cid).name+'　'+yen(x.amt)).join('\n')}`)) return;
   S.bankMap=S.bankMap||{}; S.bankSeen=S.bankSeen||[];
   L.forEach(x=>{ S.seq.pay++; const rows=Object.fromEntries(PAYROWS.map(k=>[k,0])); rows['振込']=x.amt; rows['振込手数料']=+x.fee||0;
-    S.payments.push({id:uid(),no:S.seq.pay,date:x.date,customerId:x.cid,rows,notes:{小切手:'',振込:'銀行明細：'+x.name,手形No:'',手形期日:'',値引:''},by:who()});
+    S.payments.push({id:uid(),no:S.seq.pay,acct:bk.acct,date:x.date,customerId:x.cid,rows,notes:{小切手:'',振込:'銀行明細：'+x.name,手形No:'',手形期日:'',値引:''},by:who()});
     const n=bkNorm(x.name); if(n) S.bankMap[n]=x.cid; S.bankSeen.push(x.key); });
   if(S.bankSeen.length>3000) S.bankSeen=S.bankSeen.slice(-3000);
   bk.rows=bk.rows.filter(x=>!L.includes(x)); save(); toast(`入金伝票を ${L.length} 件作りました`); if(!bk.rows.length) bk=null; render(); }
@@ -1336,10 +1344,94 @@ function savePay(){
   if(!payTotal(pd)){ setErr('入金額を、どれか1つの区分（振込など）に入れてください'); return; }
   const lt=lockedTo(pd.customerId); if(lt && pd.date<=lt){ setErr(`この得意先は ${wa(lt)} まで請求書を発行済みです。それより後の入金日にしてください。`); return; }
   formErr='';
+  if(pd.id){ const i=S.payments.findIndex(x=>x.id===pd.id); if(i<0){ setErr('直している入金伝票が見つかりません（ほかの人が削除したかもしれません）'); return; }
+    const old=S.payments[i]; const olt=lockedTo(old.customerId); if(olt && old.date<=olt){ setErr('締め済みの入金伝票は直せません'); return; }
+    const p={...old, ...JSON.parse(JSON.stringify(pd)), id:old.id, no:old.no}; PAYROWS.forEach(k=>p.rows[k]=+p.rows[k]||0);
+    S.payments[i]=p; save(); toast(`入金伝票 ${p.no} を直しました`); newPay(); render(); return; }
   S.seq.pay++; const p={...JSON.parse(JSON.stringify(pd)), id:uid(), no:S.seq.pay}; PAYROWS.forEach(k=>p.rows[k]=+p.rows[k]||0);
   S.payments.push(p); save(); toast(`入金伝票 ${p.no} を登録しました`); newPay(); render();
 }
 function delPay(id){ const p=S.payments.find(x=>x.id===id); const lt=lockedTo(p.customerId); if(lt&&p.date<=lt){ alert('締め済みの入金伝票は削除できません'); return; } if(confirm('この入金伝票を削除しますか？')){ S.payments=S.payments.filter(p=>p.id!==id); save(); render(); } }
+
+function editPay(id){ const p=S.payments.find(x=>x.id===id); if(!p) return; const lt=lockedTo(p.customerId); if(lt&&p.date<=lt){ alert('締め済みの入金伝票は直せません'); return; }
+  pd=JSON.parse(JSON.stringify(p)); pd.acct=pd.acct||FD().acct[0][0]; pd.notes=Object.assign({小切手:'',振込:'',手形No:'',手形期日:'',値引:''},pd.notes||{});
+  PAYROWS.forEach(k=>{ if(!+pd.rows[k]) pd.rows[k]=''; }); payMore=PAYROWS.some(k=>!PAY_MAIN.includes(k)&&+pd.rows[k]); formErr=''; render();
+  const f=document.querySelector('.paycard'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'}); }
+
+// ---------- 振替伝票の印刷（コクヨ テ-10 に重ねて印字） ----------
+// 位置は伝票の左上の角からの mm。白紙のテ-10を300dpiでスキャンして測った値。プリンタのずれは「位置合わせ」で直す。
+const FD_DEF={ x:0, y:0, w:188, h:106, size:9,
+  acct:[['133','普通預金'],['124','普通預金（常陽銀行）']],
+  kamoku:{振込:'',振込手数料:'618支払手数料',買掛相殺:'312買掛金',現金:'現金',小切手:'現金',手形:'受取手形',値引:'売上値引',売掛金:'152売掛金'} };
+function FD(){ const f=S.company.fd||{}; return Object.assign({},FD_DEF,f,{kamoku:Object.assign({},FD_DEF.kamoku,f.kamoku||{}), acct:(f.acct&&f.acct.length?f.acct:FD_DEF.acct)}); }
+function setFD(k,v){ S.company.fd=S.company.fd||{}; S.company.fd[k]=v; save(); render(); }
+function setFDK(k,v){ S.company.fd=S.company.fd||{}; S.company.fd.kamoku=Object.assign({},S.company.fd.kamoku||{}); S.company.fd.kamoku[k]=v; save(); render(); }
+function setFDA(i,k,v){ const A=FD().acct.map(a=>[...a]); A[i][k]=String(v).trim(); S.company.fd=S.company.fd||{}; S.company.fd.acct=A; save(); render(); }
+const acctName = code => { const a=FD().acct.find(a=>a[0]===code); return a?a[0]+' '+a[1]:(code||''); };
+const acctOpts = sel => FD().acct.map(a=>`<option value="${esc(a[0])}" ${a[0]===sel?'selected':''}>${esc(a[0]+' '+a[1])}</option>`).join('');
+const FDG={ L:[16.5,20.4,24.1,27.6,31.1,34.7,38.1,41.7,45.1], R:[145.6,149.5,153.1,156.7,160.1,163.6,167.2,170.7,174.1],
+  kari:[53.0,77.0], teki:[77.0,121.5], kashi:[121.5,145.6], rows:[29.5,38.0,46.5,55.0,63.5,72.0,80.5,89.1], rh:8.5,
+  yr:38.0, mo:55.0, dy:73.3, dTop:18.1 };
+// 得意先名を伝票向けに短く：株式会社→(株)
+const fdName = c => String(c.name||'').replace(/株式会社/g,'(株)').replace(/有限会社/g,'(有)').replace(/[㈱]/g,'(株)').replace(/[㈲]/g,'(有)').replace(/[\s　]+/g,' ').trim();
+const fdCode = c => String(c.code||'').replace(/^0+(?=\d)/,'');
+// 入金伝票1件 → 振替伝票の行（借方の行 ＋ 得意先名の行）
+function fdEntry(p){ const F=FD(), c=cust(p.customerId); const d=new Date(p.date+'T00:00:00'); const pm=d.getMonth()===0?12:d.getMonth(); const tk=`${pm}月分`;
+  const debit=PAYROWS.filter(k=>+p.rows[k]).map(k=>({amt:+p.rows[k], kari: k==='振込'?(p.acct||F.acct[0][0])+'普通預金':(F.kamoku[k]||k), teki: k==='買掛相殺'?'相殺':(k==='振込'||k==='振込手数料'||k==='現金'||k==='小切手')?tk:k }));
+  const lines=debit.map((x,i)=>({...x, kashi:i===0?F.kamoku.売掛金:'', kamt:i===0?payTotal(p):0}));
+  lines.push({amt:0,kari:'',teki:`${fdName(c)}－${fdCode(c)}`,kashi:'',kamt:0});
+  return {p, lines}; }
+// 1枚に8行（7行＋合計の行）。入金日・口座ごとに分ける
+function fdSlips(L){ const G={}; L.forEach(p=>{ const k=p.date+'|'+(p.acct||FD().acct[0][0]); (G[k]=G[k]||[]).push(p); });
+  const out=[]; Object.keys(G).sort().forEach(k=>{ let cur=null; G[k].sort((a,b)=>a.no-b.no).forEach(p=>{ const e=fdEntry(p); const n=Math.min(e.lines.length,8);
+    if(!cur || cur.used+n>8){ cur={date:p.date,lines:[],used:0,nos:[]}; out.push(cur); } cur.lines.push(...e.lines.slice(0,8)); cur.used+=n; cur.nos.push(p.no); }); });
+  return out; }
+function fdDigits(n, B){ const s=String(Math.round(n)); const cells=B.length-1; return s.slice(-cells).split('').reverse().map((ch,i)=>{ const j=cells-1-i; const x0=B[j], x1=B[j+1]; return `<span style="left:${x0}mm;width:${(x1-x0).toFixed(2)}mm" class="fdg">${ch}</span>`; }).join(''); }
+function fdPage(sl, test){ const F=FD(), G=FDG;
+  const T=(x,y,w,txt,al,extra)=>`<span class="fdt" style="left:${x}mm;top:${y}mm;width:${w}mm;text-align:${al||'left'};${extra||''}">${esc(txt)}</span>`;
+  let h='';
+  if(test){ // 試し刷り：伝票の線を薄く出す（重ねて透かして、ずれを見る）
+    const ln=(x1,y1,x2,y2)=>`<i style="position:absolute;left:${Math.min(x1,x2)}mm;top:${Math.min(y1,y2)}mm;width:${Math.abs(x2-x1)||0.2}mm;height:${Math.abs(y2-y1)||0.2}mm;background:#000"></i>`;
+    h+=`<i style="position:absolute;left:0;top:0;width:${F.w}mm;height:${F.h}mm;outline:0.2mm dashed #000"></i>`;
+    [23.5,29.5,...G.rows.slice(1),97.6].forEach(y=>h+=ln(16.5,y,182.2,y));
+    [16.5,...G.L.slice(1),53.0,77.0,121.5,145.6,...G.R.slice(1),182.2].forEach(x=>h+=ln(x,23.5,x,97.6));
+    h+=T(60,8,80,'試し刷り：本物の伝票と重ねて、線が合っているか見てください','left','font-size:8pt'); }
+  const [y,m,d]=sl.date.split('-');
+  h+=T(G.yr-12,G.dTop,12,y,'right')+T(G.mo-8,G.dTop,8,String(+m),'right')+T(G.dy-8,G.dTop,8,String(+d),'right');
+  sl.lines.forEach((l,i)=>{ const top=G.rows[i]; if(top===undefined) return; const cy=top+G.rh/2-2.3;
+    if(l.amt) h+=`<span class="fdr" style="top:${cy}mm">${fdDigits(l.amt,G.L)}</span>`;
+    if(l.kari) h+=T(G.kari[0]+1,cy,G.kari[1]-G.kari[0]-2,l.kari);
+    if(l.teki) h+=T(G.teki[0]+1.5,cy,G.teki[1]-G.teki[0]-2.5,l.teki,'left',/－/.test(l.teki)?'font-size:'+(F.size)+'pt':'');
+    if(l.kashi) h+=T(G.kashi[0]+1,cy,G.kashi[1]-G.kashi[0]-2,l.kashi);
+    if(l.kamt) h+=`<span class="fdr" style="top:${cy}mm">${fdDigits(l.kamt,G.R)}</span>`; });
+  return `<div class="fdp" style="width:${F.w}mm;height:${F.h}mm;font-size:${F.size}pt"><div style="position:absolute;left:${F.x}mm;top:${F.y}mm;width:100%;height:100%">${h}</div></div>`; }
+function fdPrint(test){ const F=FD(); const L=fdList(); if(!test && !L.length){ alert('その日の入金伝票がありません'); return; }
+  const SL=test?[{date:fdDate||today(),lines:[{amt:2955161,kari:'133普通預金',teki:'10月分',kashi:F.kamoku.売掛金,kamt:3131406},{amt:176245,kari:F.kamoku.買掛相殺,teki:'相殺',kashi:'',kamt:0},{amt:0,kari:'',teki:'村田発條(株)－15',kashi:'',kamt:0},{amt:293324,kari:'133普通預金',teki:'10月分',kashi:F.kamoku.売掛金,kamt:293324},{amt:0,kari:'',teki:'浦和工業(株)－46',kashi:'',kamt:0}]}]:fdSlips(L);
+  let st=document.getElementById('fdStyle'); if(!st){ st=document.createElement('style'); st.id='fdStyle'; document.head.appendChild(st); }
+  st.textContent=`@page fd{size:${F.w}mm ${F.h}mm;margin:0} .page.fd{page:fd}`;
+  doPrint(SL.map(sl=>fdPage(sl,test)),'fd'); }
+let fdDate='', fdAcct='', fdSet=false;
+function fdList(){ const d=fdDate||fdLatest(); return S.payments.filter(p=>p.date===d && (!fdAcct || (p.acct||FD().acct[0][0])===fdAcct)); }
+const fdLatest = () => S.payments.reduce((m,p)=>p.date>m?p.date:m,'');
+function fdBox(){ const F=FD(); const d=fdDate||fdLatest(); const L=fdList(); const n=L.length?fdSlips(L).length:0;
+  const num=(k,l,st)=>`<label>${l}<input class="nof" type="number" step="${st||0.5}" style="width:80px" value="${F[k]}" onchange="setFD('${k}',+this.value||0)"></label>`;
+  return `<div class="card"><h2>🖨 振替伝票を印刷（コクヨ テ-10 に重ねて印字）</h2>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <label>入金日<input class="nof" type="date" value="${d}" onchange="fdDate=this.value;render()"></label>
+      <label>口座<select class="nof" onchange="fdAcct=this.value;render()"><option value="">すべて</option>${acctOpts(fdAcct)}</select></label>
+      <div class="note" style="padding-bottom:8px">入金伝票 <b>${L.length}</b> 件 → 振替伝票 <b>${n}</b> 枚（合計 ${yen(L.reduce((a,p)=>a+payTotal(p),0))} 円）</div>
+      <span style="flex:1"></span>
+      <button class="w" onclick="fdPrint(true)">試し刷り（位置合わせ）</button>
+      <button class="b" ${n?'':'disabled'} onclick="fdPrint(false)">🖨 ${n} 枚を印刷</button>
+    </div>
+    <p class="note">伝票を1枚ずつ手差しで入れて印刷します（印刷の画面で「余白：なし」「倍率：100%」にしてください）。1枚に4件くらい入ります。入金日・口座ごとに分けて印刷します。</p>
+    <button class="w sm" onclick="fdSet=!fdSet;render()">${fdSet?'▲':'▼'} 位置合わせ・科目の設定</button>
+    ${fdSet?`<div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+      ${num('x','右へずらす(mm)')}${num('y','下へずらす(mm)')}${num('w','用紙の幅(mm)',1)}${num('h','用紙の高さ(mm)',1)}${num('size','文字の大きさ(pt)',0.5)}</div>
+      <p class="note">まず白い紙に「試し刷り」をして、本物の伝票と重ねて光に透かし、線のずれを測って入れてください（左にずれていたら「右へ」をプラス）。</p>
+      <h3>口座（借方科目）</h3><table><tr><th>科目コード</th><th>名前</th></tr>${F.acct.map((a,i)=>`<tr><td><input class="nof" style="width:80px" value="${esc(a[0])}" onchange="setFDA(${i},0,this.value)"></td><td><input class="nof" style="width:240px" value="${esc(a[1])}" onchange="setFDA(${i},1,this.value)"></td></tr>`).join('')}</table>
+      <h3>入金区分ごとの科目</h3><table><tr><th>入金区分</th><th>振替伝票に出す科目</th></tr>${['振込手数料','買掛相殺','現金','小切手','手形','値引','売掛金'].map(k=>`<tr><td>${k==='売掛金'?'貸方（売掛金）':k}</td><td><input class="nof" style="width:200px" value="${esc(F.kamoku[k])}" onchange="setFDK('${k}',this.value)"></td></tr>`).join('')}</table>`:''}
+  </div>`; }
 
 // ---------- 請求発行（月次） ----------
 let bf=null;

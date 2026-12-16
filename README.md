@@ -22,6 +22,8 @@ Claudeに直してもらうときは、このファイルを丸ごと渡しま�
 | 売上伝票の画面 | `VIEWS.slip` |
 | 伝票発行（納品書・受領書の印刷） | `VIEWS.issue` と `slipDoc` |
 | 入金伝票の画面 | `VIEWS.pay` |
+| 銀行CSVの取り込み（入金伝票を作る） | `bankParse` `bankBox` `bankSave` |
+| 振替伝票の印刷（コクヨ テ-10 に重ねて印字） | `fdBox` `fdPage` `FDG`（線の位置 mm） |
 | 請求書の発行・計算 | `VIEWS.bill` と `calcInvoice` |
 | 請求書の印刷の形 | `invDoc` |
 | 得意先・商品の登録 | `VIEWS.master` と `custForm` |
