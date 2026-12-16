@@ -711,6 +711,32 @@ VIEWS.home = () => {
   <div class="warn"><b>データの置き場所：</b>このパソコンのこのブラウザの中にだけ保存され、ネットには送られません。ほかのパソコンとは共有されないので、<b>月に1回は「控え（バックアップ）」でファイルに保存</b>してください。同じ画面を2つのタブで同時に開かないでください。</div>`;
 };
 
+// ---------- 商品の検索（品名を打つと候補が出る。名前の一部・コード・「0.5 10」のように区切っても探せる） ----------
+const normQ = t => String(t||'').normalize('NFKC').toLowerCase().replace(/[×✕＊*]/g,'x').replace(/\s+/g,'');
+function catalog(cid){ const m=new Map(), add=(l,mine)=>{ if(l&&l.name&&!m.has(l.name)) m.set(l.name,{name:l.name,code:l.code||'',unit:l.unit||'',price:l.price,cost:l.cost||0,taxRate:l.taxRate||10,mine}); };
+  const sl=[...S.slips].sort((a,b)=>b.no-a.no);
+  if(cid) sl.filter(x=>x.customerId===cid).forEach(x=>x.lines.forEach(l=>add(l,1)));
+  S.items.forEach(it=>add(it,0)); sl.forEach(x=>x.lines.forEach(l=>add(l,0))); return [...m.values()]; }
+let SG={el:null,kind:'',i:0,list:[],at:0,pickedAt:0};
+function suggJust(){ return Date.now()-SG.pickedAt<500; }
+function sugg(inp,kind,i){ const q=String(inp.value||'').trim().split(/[\s　]+/).map(normQ).filter(Boolean);
+  const cid = kind==='od' ? od.customerId : draft.customerId;
+  SG.el=inp; SG.kind=kind; SG.i=i; SG.at=0;
+  SG.list = q.length ? catalog(cid).filter(c=>{ const h=normQ(c.name+' '+c.code); return q.every(t=>h.includes(t)); }).slice(0,12) : [];
+  let box=document.getElementById('sugg'); if(!box){ box=document.createElement('div'); box.id='sugg'; document.body.appendChild(box); }
+  if(!SG.list.length){ box.style.display='none'; return; }
+  const r=inp.getBoundingClientRect(); Object.assign(box.style,{display:'block',position:'fixed',left:r.left+'px',top:(r.bottom+2)+'px',minWidth:Math.max(r.width,320)+'px',maxHeight:'320px',overflow:'auto',background:'#fff',border:'1px solid #cbd5e1',borderRadius:'8px',boxShadow:'0 8px 24px rgba(0,0,0,.15)',zIndex:9999,fontSize:'14px'});
+  box.innerHTML=SG.list.map((c,k)=>`<div data-k="${k}" onmousedown="event.preventDefault();suggPick(${k})" style="padding:8px 12px;cursor:pointer;display:flex;gap:16px;justify-content:space-between;${k===SG.at?'background:#e0ecff':''}"><span>${esc(c.name)}${c.mine?' <small style="color:#2563eb">この得意先</small>':''}</span><span style="color:#64748b;white-space:nowrap">${c.price!==''&&c.price!=null?fp(c.price)+'円':''}</span></div>`).join(''); }
+function suggHide(){ setTimeout(()=>{ const b=document.getElementById('sugg'); if(b) b.style.display='none'; },150); }
+function suggKey(e){ const b=document.getElementById('sugg'); if(!b||b.style.display==='none'||!SG.list.length) return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); SG.at=(SG.at+(e.key==='ArrowDown'?1:-1)+SG.list.length)%SG.list.length; [...b.children].forEach((d,k)=>d.style.background=k===SG.at?'#e0ecff':''); }
+  else if(e.key==='Enter'){ e.preventDefault(); suggPick(SG.at); } else if(e.key==='Escape'){ b.style.display='none'; } }
+function suggPick(k){ const c=SG.list[k]; if(!c) return; SG.pickedAt=Date.now(); const b=document.getElementById('sugg'); if(b) b.style.display='none';
+  const L = SG.kind==='od' ? od.lines : draft.lines; const l=L[SG.i];
+  Object.assign(l,{name:c.name,code:c.code,unit:c.unit,price:c.price,cost:c.cost,taxRate:c.taxRate});
+  if(SG.kind==='od') odBlank(); else ensureBlank(); render();
+  const q=document.querySelectorAll('#app table.lines input[type=number]')[SG.i*2]; if(q){ q.focus(); q.select(); } }
+
 // ---------- 受注伝票（現場で注文を入れる → 事務で「納品書にする」） ----------
 let od=null, odShowDone=false;
 function newOrd(){ od={id:null,no:(S.seq.ord||0)+1,date:today(),due:'',customerId:'',staff:S.lastStaff||'',memo:'',lines:[blankLine()]}; }
@@ -765,10 +791,9 @@ VIEWS.ord = () => {
       <label>納期<input type="date" value="${od.due||''}" onchange="od.due=this.value"></label>
     </div>
     <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
-    <datalist id="namelist">${[...new Set([...S.items.map(it=>it.name),...S.slips.flatMap(x=>x.lines.map(l=>l.name))].filter(Boolean))].slice(0,300).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-    <table class="lines"><tr><th>品名</th><th class="n">数量</th><th class="n">単価</th><th class="n">金額</th><th></th></tr>
+    <table class="lines"><tr><th>品名</th><th>数量</th><th>単価</th><th class="n">金額</th><th></th></tr>
     ${od.lines.map((l,i)=>`<tr>
-      <td><input list="namelist" value="${esc(l.name)}" onchange="odName(${i},this.value)" style="min-width:260px;width:100%"></td>
+      <td><input value="${esc(l.name)}" placeholder="品名を入れると候補が出ます" autocomplete="off" oninput="sugg(this,'od',${i})" onkeydown="suggKey(event)" onblur="suggHide()" onchange="if(!suggJust())odName(${i},this.value)" style="min-width:260px;width:100%"></td>
       <td><input type="number" step="any" value="${l.qty}" style="width:110px" onchange="od.lines[${i}].qty=this.value;render()"></td>
       <td><input type="number" step="any" value="${l.price}" style="width:110px" onchange="od.lines[${i}].price=this.value;render()"></td>
       <td class="n">${(l.qty!==''&&l.price!=='')?yen(lineAmt({...l,qty:+l.qty,price:+l.price})):''}</td>
@@ -851,7 +876,7 @@ VIEWS.slip = () => {
     ${draft.lines.map((l,i)=>`<tr>
       <td class="note">${i+1}</td>
       <td><input class="code" list="itemlist" value="${esc(l.code)}" onchange="pickCode(${i},this.value)"></td>
-      <td><input value="${esc(l.name)}" onchange="draft.lines[${i}].name=this.value;ensureBlank();render()" style="min-width:200px;width:100%"></td>
+      <td><input value="${esc(l.name)}" autocomplete="off" oninput="sugg(this,'dr',${i})" onkeydown="suggKey(event)" onblur="suggHide()" onchange="if(!suggJust()){draft.lines[${i}].name=this.value;ensureBlank();render()}" style="min-width:200px;width:100%"></td>
       <td><input type="number" step="any" value="${l.qty}" style="width:96px" onchange="draft.lines[${i}].qty=this.value;render()"></td>
       <td><input value="${esc(l.unit)}" style="width:56px" onchange="draft.lines[${i}].unit=this.value"></td>
       <td><input type="number" step="any" value="${l.price}" style="width:110px" onchange="draft.lines[${i}].price=this.value;render()"></td>
