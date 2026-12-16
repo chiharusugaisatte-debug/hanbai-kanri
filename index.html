@@ -751,7 +751,7 @@ async function doLogin(ev){ ev.preventDefault();
   CL.user=data.user; await afterLogin(); }
 async function afterLogin(){
   try{ await cloudLoad(); }catch(e){ loginView('データを読み込めませんでした（'+(e.message||e)+'）'); return; }
-  CL.ready=true; document.body.classList.remove('locked'); S.users=S.users||[]; if(who() && !S.users.includes(who())){ S.users.push(who()); save(); } const o=document.getElementById('login'); if(o) o.remove();
+  CL.ready=true; document.body.classList.remove('locked'); S.users=S.users||[]; S.users=S.users.filter(u=>!TEST_USERS.includes(u)); if(who() && !TEST_USERS.includes(who()) && !S.users.includes(who())){ S.users.push(who()); save(); } const o=document.getElementById('login'); if(o) o.remove();
   CL.sb.channel('st').on('postgres_changes',{event:'UPDATE',schema:'public',table:'hanbai_state'},async p=>{ if(p.new && p.new.version>CL.ver && !CL.saving){ await cloudLoad(); render(); toast((p.new.updated_by||'ほかの人')+' さんの入力を反映しました'); } }).subscribe();
   window.addEventListener('focus', async ()=>{ if(CL.saving) return; const r=await CL.sb.from('hanbai_state').select('version').eq('id','main').maybeSingle(); if(r.data && r.data.version>CL.ver){ await cloudLoad(); render(); } });
   render(); setSync('最新です');
@@ -901,7 +901,7 @@ function ntWhen(iso){ const d=new Date(iso), t=today(); const ds=ymd(d); const h
 function noticeCard(){
   const m=me(), seen=seenAt();
   const L=ntMine().sort((a,b)=>{ const ua=a.urgent&&!a.done, ub=b.urgent&&!b.done; if(ua!==ub) return ua?-1:1; const ta=a.kind==='task'&&!a.done, tb=b.kind==='task'&&!b.done; if(ta!==tb) return ta?-1:1; return a.at<b.at?1:-1; }).slice(0,12);
-  const others=[...new Set([NT_ALL,...STAFF,...(S.users||[])])].filter(u=>u!==m&&u!==who());
+  const others=[...new Set([NT_ALL,...STAFF,...(S.users||[])])].filter(u=>u!==m&&u!==who()&&!TEST_USERS.includes(u));
   const kb=(k,t)=>`<button class="${ntKind===k?'b':'w'} sm" onclick="ntKind='${k}';render()">${t}</button>`;
   const nm=meName();
   return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること<span class="ntme">${nm?`このパソコン：<b>${esc(nm)}</b> <button class="w sm" onclick="setMe('')">かえる</button>`:''}</span></h2>
@@ -1065,6 +1065,8 @@ VIEWS.ord = () => {
 
 // ---------- 売上伝票（日次） ----------
 let draft=null;
+// テスト用のログイン（従業員ではない）：お知らせの宛先などに出さない
+const TEST_USERS=['miyatacyclek'];
 const STAFF=['飯塚','友利','坂田','菅井'];
 function blankLine(){ return {code:'',name:'',qty:'',unit:'',price:'',cost:'',taxRate:10,note:''}; }
 function newDraft(keepCust){ const d=today(); draft={id:null,no:S.seq.slip+1,kind:'掛売上',date:d,billDate:d,billEdited:false,customerId:keepCust||'',staff:S.lastStaff||'',memo:'',lines:[blankLine()]}; if(keepCust) fillLast(keepCust); }
