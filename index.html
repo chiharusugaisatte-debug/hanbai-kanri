@@ -1228,7 +1228,8 @@ VIEWS.pay = () => {
     : k==='手形'?`手形No <input class="nof" style="width:90px" value="${esc(pd.notes.手形No)}" onchange="pd.notes.手形No=this.value"> 期日 <input type="date" class="nof" value="${esc(pd.notes.手形期日)}" onchange="pd.notes.手形期日=this.value">`
     : k==='振込手数料'?`<span class="note">先方が差し引いた分（当方負担）</span>` : '';
   return `
-  <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button></div>
+  <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button><span style="flex:1"></span><button class="b" onclick="document.getElementById('bkf').click()">🏦 銀行の明細（CSV）を取り込む</button><input id="bkf" type="file" accept=".csv,.txt,text/csv" style="display:none" onchange="bankFile(this.files[0]);this.value=''"></div>
+  ${bankBox()}
   ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
   <div class="two">
     <div class="card paycard">
@@ -1254,6 +1255,70 @@ VIEWS.pay = () => {
   <div class="card"><h2>最近の入金伝票</h2><table><tr><th>伝票番号</th><th>入金日</th><th>得意先</th><th>内訳</th><th class="n">合計</th><th></th></tr>
   ${recent.map(p=>{ const lt=lockedTo(p.customerId); const lk=lt&&p.date<=lt; return `<tr><td>${p.no}</td><td>${waS(p.date)}</td><td>${esc(cust(p.customerId).name)}</td><td class="note">${PAYROWS.filter(k=>+p.rows[k]).map(k=>k+' '+yen(p.rows[k])).join('　')}</td><td class="n">${yen(payTotal(p))}</td><td>${lk?'<span class="note">締め済</span>':`<button class="x nof" onclick="delPay('${p.id}')">削除</button>`}</td></tr>`; }).join('')||'<tr><td colspan="6" class="note">まだありません</td></tr>'}</table></div>`;
 };
+
+// ---------- 銀行の入出金明細（CSV）から入金伝票を作る ----------
+// 振込の名前（カナ）と金額から得意先を当てる。一度ひもづけた名前は覚えて、次から自動で当たる。
+let bk=null; // {rows:[{date,name,amt,key,cid,fee,on,why}], file, skipped}
+const bkNorm = t => String(t||'').normalize('NFKC').toUpperCase().replace(/[\s　]/g,'').replace(/^(振込|フリコミ|ﾌﾘｺﾐ|振込入金|テレ為替)/,'').replace(/[()（）]/g,'').replace(/^(カ|ユ|ド|メ|シャ|ザイ|イ)(?=[ァ-ヶA-Z])/,'').replace(/(カ|ユ|ド)$/,'');
+function bkDate(v){ v=String(v||'').trim().normalize('NFKC'); let m;
+  if((m=v.match(/^(\d{4})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/))) return `${m[1]}-${('0'+m[2]).slice(-2)}-${('0'+m[3]).slice(-2)}`;
+  if((m=v.match(/^(\d{4})(\d{2})(\d{2})$/))) return `${m[1]}-${m[2]}-${m[3]}`;
+  if((m=v.match(/^(?:R|令和)\s*(\d{1,2})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/i))) return `${2018+ +m[1]}-${('0'+m[2]).slice(-2)}-${('0'+m[3]).slice(-2)}`;
+  if((m=v.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/))) return `${2018+ +m[1]}-${('0'+m[2]).slice(-2)}-${('0'+m[3]).slice(-2)}`;
+  return ''; }
+const bkNum = v => +String(v||'').normalize('NFKC').replace(/[,円\s￥\\]/g,'')||0;
+function bankFile(file){ if(!file) return; readFileText(file, t=>{ try{ bankParse(t, file.name); }catch(e){ alert('読み取れませんでした：'+(e.message||e)); } }); }
+function bankParse(text, fname){
+  const R=parseCSV(text); const has=(h,ws)=>ws.some(w=>String(h).normalize('NFKC').replace(/\s/g,'').includes(w));
+  let hi=R.findIndex(r=>r.some(h=>has(h,['日付','年月日','取引日','勘定日','お取引日'])) && r.some(h=>has(h,['入金','預入','お預り','預り','金額'])));
+  if(hi<0) throw new Error('「日付」と「入金（お預入れ）」の列が見つかりません。銀行の入出金明細のCSVか確かめてください。');
+  const H=R[hi], col=ws=>H.findIndex(h=>has(h,ws));
+  const cD=col(['日付','年月日','取引日','勘定日']);
+  let cIn=col(['入金金額','入金額','お預入れ','預入金額','お預り金額','預り金額','入金']);
+  const cAmt=col(['取引金額','金額']), cKbn=col(['入出金区分','入払区分','区分','取引区分']);
+  const cNm=[col(['振込依頼人','依頼人']),col(['摘要内容','摘要','お取引内容','取引内容','内容','備考'])].filter(i=>i>=0);
+  const seen=new Set(S.bankSeen||[]), map=S.bankMap||{}; const rows=[]; let skipped=0;
+  R.slice(hi+1).forEach(r=>{ const date=bkDate(r[cD]); if(!date) return;
+    let amt = cIn>=0 && cIn!==cAmt ? bkNum(r[cIn]) : (cKbn>=0 && /入|預/.test(r[cKbn]||'') ? bkNum(r[cAmt]) : 0);
+    if(!(amt>0)) return;
+    const name=cNm.map(i=>String(r[i]||'').trim()).filter(Boolean).join(' ').trim();
+    const key=date+'|'+amt+'|'+bkNorm(name); if(seen.has(key)){ skipped++; return; }
+    rows.push(bankGuess({date,name,amt,key,cid:'',fee:'',on:false,why:''}, map)); });
+  bk={rows,file:fname,skipped}; tab='pay'; render();
+  if(!rows.length) toast(skipped?`新しい入金はありません（${skipped}件は取り込み済み）`:'入金の行が見つかりませんでした'); }
+function bankGuess(x,map){ const n=bkNorm(x.name);
+  if(n && map[n] && cust(map[n]).id){ x.cid=map[n]; x.why='名前で'; }
+  const D=dueList().filter(d=>d.rest>0);
+  if(!x.cid){ const ex=D.filter(d=>d.rest===x.amt); const cs=[...new Set(ex.map(d=>d.c.id))]; if(cs.length===1){ x.cid=cs[0]; x.why='金額が一致'; } }
+  if(!x.cid){ const fe=D.filter(d=>d.rest-x.amt>0 && d.rest-x.amt<=1000); const cs=[...new Set(fe.map(d=>d.c.id))]; if(cs.length===1){ x.cid=cs[0]; x.why='手数料を引いた金額'; } }
+  if(x.cid){ const r=D.filter(d=>d.c.id===x.cid).sort((a,b)=>a.due<b.due?-1:1)[0]; if(r && r.rest>x.amt && r.rest-x.amt<=1000) x.fee=r.rest-x.amt; x.on=true; }
+  return x; }
+function bkCust(i,v){ const x=bk.rows[i]; v=String(v||'').trim(); let c=custByCode(v); if(!c&&v){ const k=v.replace(/\s/g,''); const M=S.customers.filter(z=>(z.name||'').replace(/\s/g,'').includes(k)); if(M.length===1) c=M[0]; else if(M.length>1){ alert('同じ名前を含む得意先がいくつかあります：\n'+M.slice(0,10).map(z=>z.code+'　'+z.name).join('\n')); render(); return; } }
+  if(!c){ if(v) alert('その得意先は見つかりません'); x.cid=''; x.on=false; render(); return; }
+  x.cid=c.id; x.why='手で選んだ'; x.on=true; const D=dueList().filter(d=>d.rest>0&&d.c.id===c.id).sort((a,b)=>a.due<b.due?-1:1)[0]; x.fee = D && D.rest>x.amt && D.rest-x.amt<=1000 ? D.rest-x.amt : ''; render(); }
+function bankBox(){ if(!bk) return '';
+  const R=bk.rows, n=R.filter(x=>x.on&&x.cid).length;
+  return `<div class="card" style="border:2px solid var(--acc)!important"><h2>🏦 銀行の明細から入金（${esc(bk.file||'')}）<button class="w sm" style="float:right" onclick="bk=null;render()">閉じる</button></h2>
+    <p class="note" style="margin-top:0">得意先が空の行は、コードか名前を入れてください。一度ひもづけた振込名は覚えて、次から自動で当たります。${bk.skipped?`（前に取り込んだ ${bk.skipped} 件は出していません）`:''}</p>
+    ${R.length?`<table><tr><th></th><th>入金日</th><th>振込の名前</th><th class="n">金額</th><th>得意先</th><th class="n">振込手数料</th><th></th></tr>
+    ${R.map((x,i)=>{ const c=x.cid?cust(x.cid):null; const lt=x.cid?lockedTo(x.cid):''; const bad=lt&&x.date<=lt;
+      return `<tr style="${x.cid?'':'background:#fffbeb'}"><td><input type="checkbox" ${x.on&&x.cid&&!bad?'checked':''} ${x.cid&&!bad?'':'disabled'} onchange="bk.rows[${i}].on=this.checked;render()" style="width:18px;height:18px"></td>
+        <td>${waS(x.date)}</td><td>${esc(x.name)}</td><td class="n"><b>${yen(x.amt)}</b></td>
+        <td><input list="custlist" value="${esc(c?c.code:'')}" placeholder="コードか名前" style="width:120px" onchange="bkCust(${i},this.value)"> <b>${c?esc(c.name):''}</b>${x.why&&c?` <small class="note">（${x.why}）</small>`:''}${bad?'<div class="chip ng">締め済みの日付です</div>':''}</td>
+        <td><input type="number" value="${x.fee}" style="width:90px" onchange="bk.rows[${i}].fee=this.value;render()"></td>
+        <td class="n note">${x.fee?'計 '+yen(x.amt+(+x.fee||0)):''}</td></tr>`; }).join('')}
+    </table>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="b" ${n?'':'disabled'} onclick="bankSave()">チェックした ${n} 件を入金伝票にする</button><span class="note">振込手数料は「振込手数料」として入ります（先方が差し引いた分）。</span></div>`
+    :'<p>新しい入金はありません。</p>'}
+  </div>`; }
+function bankSave(){ const L=bk.rows.filter(x=>x.on&&x.cid&&!(lockedTo(x.cid)&&x.date<=lockedTo(x.cid))); if(!L.length) return;
+  if(!confirm(`${L.length} 件の入金伝票を作ります。よろしいですか？`)) return;
+  S.bankMap=S.bankMap||{}; S.bankSeen=S.bankSeen||[];
+  L.forEach(x=>{ S.seq.pay++; const rows=Object.fromEntries(PAYROWS.map(k=>[k,0])); rows['振込']=x.amt; rows['振込手数料']=+x.fee||0;
+    S.payments.push({id:uid(),no:S.seq.pay,date:x.date,customerId:x.cid,rows,notes:{小切手:'',振込:'銀行明細：'+x.name,手形No:'',手形期日:'',値引:''},by:who()});
+    const n=bkNorm(x.name); if(n) S.bankMap[n]=x.cid; S.bankSeen.push(x.key); });
+  if(S.bankSeen.length>3000) S.bankSeen=S.bankSeen.slice(-3000);
+  bk.rows=bk.rows.filter(x=>!L.includes(x)); save(); toast(`入金伝票を ${L.length} 件作りました`); if(!bk.rows.length) bk=null; render(); }
 function unpaidBox(c, now){ const L=dueList().filter(d=>d.c.id===c.id && d.rest>0); if(!L.length) return '<p class="note" style="margin-top:12px">未入金の請求はありません。</p>';
   const sum=L.reduce((a,d)=>a+d.rest,0); let left=now;
   return `<h3>未入金の請求（古い順にこの入金を当てます）</h3><table><tr><th>入金予定日</th><th>請求月</th><th class="n">残り</th><th class="n">この入金のあと</th></tr>
