@@ -919,7 +919,7 @@ function suggPick(k){ const c=SG.list[k]; if(!c) return; SG.pickedAt=Date.now();
   const q=document.querySelectorAll('#app table.lines input[type=number]')[SG.i*2]; if(q){ q.focus(); q.select(); } }
 
 // ---------- 受注伝票（現場で注文を入れる → 事務で「納品書にする」） ----------
-let od=null, odShowDone=false;
+let od=null, odShowDone=true;
 function newOrd(){ od={id:null,no:(S.seq.ord||0)+1,date:today(),due:'',customerId:'',staff:S.lastStaff||'',memo:'',lines:[blankLine()]}; }
 function odBlank(){ const L=od.lines; if(!L.length || L[L.length-1].code || L[L.length-1].name) L.push(blankLine()); }
 function odFill(cid){ if(od.lines.some(l=>l.code||l.name)) return false;
@@ -982,12 +982,12 @@ VIEWS.ord = () => {
       ${od.id&&!done?`<span style="flex:1"></span><button class="w danger sm" onclick="delOrd('${od.id}')">消す</button>`:''}
     </div>
   </div>
-  <div class="card"><h2>納品書台帳${odShowDone?'':'（まだ納品書にしていないもの）'}</h2>
+  <div class="card"><h2>納品書台帳${odShowDone?'':'（まだ納品書にしていないものだけ）'}</h2>
     <table><tr><th>出荷日</th><th>得意先</th><th>品番・品名</th><th class="n">数量</th><th class="n">単価</th><th>注番</th><th>担当</th><th>済</th></tr>
     ${list.flatMap(o=>o.lines.map((l,k)=>`<tr${k?'':' style="border-top:2px solid #e5e7eb"'}><td>${k?'〃':waS(o.date)}</td><td>${k?'〃':esc(cust(o.customerId).name||'')}</td><td>${esc(l.name||'')}</td><td class="n">${fq(l.qty)}</td><td class="n">${fp(l.price)}</td><td>${esc(l.note||'')}</td><td>${k?'':esc(o.staff||'')}</td>
       <td style="white-space:nowrap;text-align:right">${k?'':o.slipId?`<span class="chip ok">✔ 納品書 ${o.slipNo}</span>`:`<button class="w sm" onclick="openOrd('${o.id}')">直す</button> <button class="b sm" onclick="ordToSlip('${o.id}')">納品書にする</button>`}</td></tr>`)).join('')||'<tr><td colspan="8" class="note">ありません。</td></tr>'}
     </table>
-    <button class="w sm" style="margin-top:8px" onclick="odShowDone=!odShowDone;render()">${odShowDone?'まだのものだけ出す':'納品書にしたものも出す'}</button></div>`;
+    <button class="w sm" style="margin-top:8px" onclick="odShowDone=!odShowDone;render()">${odShowDone?'まだ納品書にしていないものだけ出す':'全部出す'}</button></div>`;
 };
 
 // ---------- 売上伝票（日次） ----------
