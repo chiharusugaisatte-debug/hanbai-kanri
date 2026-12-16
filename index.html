@@ -498,6 +498,9 @@ table.lines{width:100%}
 .fkin small{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--acc);margin-right:5px}
 /* 会社名が途中で折り返さないように */
 .topbar .brand small,.topbar .brand b{white-space:nowrap}
+.isrow{display:flex;align-items:center;gap:6px}.isrow>input{flex:none;margin-left:6px}.isrow>button{flex:1;min-width:0}
+.mdlist .isrow .av{font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.isdoc .doc{zoom:.62}
 </style>
 </head>
 <body data-theme="a">
@@ -999,16 +1002,36 @@ function delSlip(id){ const s=S.slips.find(x=>x.id===id); if(slipLocked(s)){ ale
 
 // ---------- 伝票発行（日次） ----------
 let issueSel={};
+let isMonth='', isFilter='すべて', isOpen=null, isQ='';
+const slipSt = s => !isCredit(s)?'現金売上':s.invoiceId?'請求済':'未請求';
+const SLIP_CHIP={'未請求':'gray','請求済':'blue','現金売上':'ok'};
 VIEWS.issue = () => {
-  const list=[...S.slips].sort((a,b)=>b.no-a.no);
-  return `<div class="toolbar"><span class="note">印刷する伝票にチェックを入れて、種類を選んでください。</span><span style="flex:1"></span>
+  const months=[...new Set(S.slips.map(s=>(s.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  if(!S.slips.length) return `<div class="card soonbox"><b>まだ納品書がありません</b>「納品書を作る」で作ると、ここに並びます。<br><br><button class="b" onclick="go('slip')">納品書を作る</button></div>`;
+  if(isMonth!=='all' && !months.includes(isMonth)) isMonth=months[0];
+  const q=isQ.trim();
+  const all=S.slips.filter(s=>(isMonth==='all'||(s.date||'').startsWith(isMonth)) && (!q || String(s.no).includes(q) || cust(s.customerId).name.includes(q) || s.lines.some(l=>(l.name||'').includes(q)||(l.code||'').includes(q)))).sort((a,b)=>b.no-a.no);
+  const F=['すべて','未請求','請求済','現金売上'];
+  const cnt=f=>f==='すべて'?all.length:all.filter(s=>slipSt(s)===f).length;
+  const list=isFilter==='すべて'?all:all.filter(s=>slipSt(s)===isFilter);
+  if(!isOpen || !list.find(s=>s.id===isOpen)) isOpen=list[0]?list[0].id:null;
+  const op=isOpen && S.slips.find(s=>s.id===isOpen);
+  const nSel=list.filter(s=>issueSel[s.id]).length;
+  return `<div class="listhead"><label>売上月<select class="nof" onchange="isMonth=this.value;isOpen=null;render()"><option value="all" ${isMonth==='all'?'selected':''}>すべての月</option>${months.map(m=>`<option value="${m}" ${m===isMonth?'selected':''}>${waM(m)}</option>`).join('')}</select></label>
+    <div class="ftabs">${F.map(f=>`<button class="${f===isFilter?'on':''}" onclick="isFilter='${f}';isOpen=null;render()">${f}<span>${cnt(f)}</span></button>`).join('')}</div>
+    <input class="nof" id="isq" placeholder="得意先・品名・伝票番号でさがす" value="${esc(isQ)}" style="width:230px" oninput="isQ=this.value;clearTimeout(window._isq);window._isq=setTimeout(()=>{isOpen=null;render();const e=document.getElementById('isq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)">
+    <span style="flex:1"></span>
     <select class="nof" id="ikind" onchange="slipKind=this.value">${kindOpts()}</select>
-    <button class="b" onclick="printSlips(Object.keys(issueSel).filter(k=>issueSel[k]), ikind.value)">まとめて印刷</button></div>
-  <div class="card"><table><tr><th></th><th>請求</th><th>伝票番号</th><th>売上日</th><th>得意先名</th><th>商品名</th><th class="n">金額</th><th></th></tr>
-  ${list.map(s=>`<tr><td><input type="checkbox" class="nof" ${issueSel[s.id]?'checked':''} onchange="issueSel['${s.id}']=this.checked"></td>
-    <td>${slipChip(s)}</td>
-    <td>${s.no}</td><td>${waS(s.date)}</td><td>${esc(cust(s.customerId).name)}</td><td>${esc(s.lines[0]?.name||'')}${s.lines.length>1?` 他${s.lines.length-1}行`:''}</td><td class="n">${yen(slipNet(s))}</td>
-    <td><button class="w sm" onclick="openSlip('${s.id}')">開く</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">まだありません</td></tr>'}</table></div>`;
+    <button class="b" onclick="printSlips(${nSel?`Object.keys(issueSel).filter(k=>issueSel[k])`:JSON.stringify(list.map(s=>s.id)).replace(/"/g,"'")}, ikind.value)">${nSel?`チェックした${nSel}枚を印刷`:'この一覧をまとめて印刷'}</button></div>
+  <div class="md">
+    <div class="mdlist">${list.map(s=>{ const st=slipSt(s); return `<div class="isrow"><input type="checkbox" class="nof" title="まとめて印刷に入れる" ${issueSel[s.id]?'checked':''} onchange="issueSel['${s.id}']=this.checked;render()"><button class="${isOpen===s.id?'on':''}" onclick="isOpen='${s.id}';render()">
+      <span class="av">${s.no}</span>
+      <span class="mid"><b>${esc(cust(s.customerId).name)}</b><small>${waS(s.date)}・${esc(s.lines[0]?.name||'')}${s.lines.length>1?` 他${s.lines.length-1}行`:''}</small></span>
+      <span class="rt"><b>${yen(slipNet(s))}</b><span class="chip ${SLIP_CHIP[st]}">${st}</span></span></button></div>`; }).join('')||'<p class="note" style="padding:20px">この条件の納品書はありません</p>'}</div>
+    <div class="mddetail">${op?`<div class="card"><div class="toolbar" style="margin:0 0 12px"><h2 style="margin:0">No.${op.no}　${esc(cust(op.customerId).name)}</h2>${slipChip(op)}<span style="flex:1"></span>
+      <button class="w" onclick="openSlip('${op.id}')">開いて直す</button><button class="b" onclick="printSlips(['${op.id}'], ikind.value)">この納品書を印刷</button></div>
+      <div class="pvbox isdoc">${slipDoc(op,'納品書')}</div></div>`:''}</div>
+  </div>`;
 };
 
 // ---------- 入金伝票（日次） ----------
