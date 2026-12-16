@@ -759,7 +759,7 @@ VIEWS.ord = () => {
   <div class="card">
     <p class="note" style="margin-top:0">注文が入ったら、<b>得意先・品名・数量</b>を入れて「受注を保存」。それだけです。</p>
     <div class="slipHead">
-      <label><span>得意先<span class="req">※</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="odCust(this.value)" list="custlist"></label>
+      <label><span>得意先<span class="req">※</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="odCust(this.value)" list="custlist" style="width:200px"></label>
       <div class="custbox">${c?`<b>${esc(c.name)}</b>`:'<span class="note">名前の一部でOK（例：「橋本」）</span>'}</div>
       <label>担当者<select onchange="od.staff=this.value">${staffOpts(od.staff)}</select></label>
       <label>納期<input type="date" value="${od.due||''}" onchange="od.due=this.value"></label>
@@ -777,7 +777,7 @@ VIEWS.ord = () => {
     <div class="totals"><div class="big"><span>合計（税抜）</span><b>${yen(net)}</b></div></div>
   </div>
   <div class="card"><h2>受注の一覧</h2>
-    <label class="note" style="display:inline-flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" ${odShowDone?'checked':''} onchange="odShowDone=this.checked;render()">納品書にしたものも出す</label>
+    <button class="w sm" style="margin-bottom:8px" onclick="odShowDone=!odShowDone;render()">${odShowDone?'未納品だけ出す':'納品書にしたものも出す'}</button>
     <table><tr><th>受注No.</th><th>受注日</th><th>納期</th><th>得意先</th><th>品名</th><th class="n">金額（税抜）</th><th>担当</th><th>状態</th><th></th></tr>
     ${list.map(o=>`<tr><td class="click" onclick="openOrd('${o.id}')">${o.no}</td><td>${waS(o.date)}</td><td>${o.due?waS(o.due):''}</td><td>${esc(cust(o.customerId).name||'')}</td><td>${esc((o.lines[0]||{}).name||'')}${o.lines.length>1?` ほか${o.lines.length-1}`:''}</td><td class="n">${yen(ordAmt(o))}</td><td>${esc(o.staff||'')}</td>
       <td>${o.slipId?`<span class="chip ok">納品書 ${o.slipNo}</span>`:'<span class="chip wait">未納品</span>'}</td>
