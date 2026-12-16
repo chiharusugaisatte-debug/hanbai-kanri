@@ -150,6 +150,10 @@ button kbd,.b kbd{font-size:10px;opacity:.8;border:1px solid currentColor;border
 .custbox{display:flex;flex-direction:column;justify-content:center;min-width:240px;padding:18px 12px 0 2px;margin-right:12px}
 .custbox b{font-size:15px}.custbox span{font-size:12px;color:var(--sub)}.custbox em{font-style:normal;font-size:11px;color:var(--acc);margin-top:2px}
 table.lines td{padding:5px 6px} table.lines th{padding:8px 6px}
+.toolbar.more,.slipHead.more{background:var(--bg);border-radius:12px;padding:10px 12px}
+.toolbar .inl{flex-direction:row;align-items:center;gap:6px;margin:0}
+.mainbtn{display:flex;justify-content:flex-end;margin:6px 0 4px}
+.mainbtn .b{font-size:17px;padding:14px 34px}
 .totals{display:flex;justify-content:flex-end;gap:10px;margin:14px 0 6px}
 .totals div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 16px;min-width:140px;text-align:right}
 .totals span{display:block;font-size:11px;color:var(--sub);font-weight:600}
@@ -838,51 +842,55 @@ VIEWS.slip = () => {
   const due = c && isCredit(draft) && c.closingDay!==-1 ? dueFor(c, closeFor(c, bd(draft))) : '';
   return `
   <div class="toolbar">
-    <button class="w" onclick="newDraft();render()">＋ 追加</button>
+    <button class="w" onclick="newDraft();render()">＋ 新しく作る</button>
+    ${draft.id&&!locked?`<button class="w danger" onclick="delSlip('${draft.id}')">削除</button>`:''}
+    <span style="flex:1"></span>
+    <button class="w nof" onclick="slipMore=!slipMore;render()">${slipMore?'▲ くわしくをとじる':'▼ くわしく'}</button>
+  </div>
+  ${slipMore?`<div class="toolbar more">
     <span class="call"><input class="nof code" id="callNo" placeholder="伝票番号" onkeydown="if(event.key==='Enter'){callSlip(this.value)}"><button class="w" onclick="callSlip(callNo.value)">呼出</button></span>
     <button class="w" onclick="stepSlip(-1)">‹ 前頁</button><button class="w" onclick="stepSlip(1)">次頁 ›</button>
     <button class="w" onclick="copySlip()">複写</button>
-    ${draft.id&&!locked?`<button class="w danger" onclick="delSlip('${draft.id}')">削除</button>`:''}
     <span style="flex:1"></span>
-    <select class="nof" id="pkind" onchange="slipKind=this.value">${kindOpts()}</select>
+    <label class="inl">印刷するもの<select class="nof" id="pkind" onchange="slipKind=this.value">${kindOpts()}</select></label>
     <button class="w" onclick="saveSlip()">保存だけ <kbd>F12</kbd></button>
-    <button class="b" onclick="saveSlip(true)">納品書を作って印刷</button>
-  </div>
+  </div>`:''}
   ${locked?'<div class="warn" style="margin-bottom:14px">この伝票は請求書を発行済み（締め済み）なので、直せません。見るだけです。</div>':''}
   <div class="slipgrid"><div class="card">
     ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
     <div class="slipHead">
+      <label><span>得意先<span class="req">※必須</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="pickCust(this.value)" list="custlist"></label>
+      <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span>`:'<span class="note">コードか名前を入れてください（例：101、「橋本」）</span>'}</div>
+      <label>日付<input type="date" value="${draft.date}" onchange="draft.date=this.value;if(!draft.billEdited)draft.billDate=this.value;render()"><span class="wa">${wa(draft.date)}</span></label>
+      <label>担当者<select onchange="draft.staff=this.value;S.lastStaff=this.value"><option value="">（選ぶ）</option>${[...new Set([...STAFF,draft.staff].filter(Boolean))].map(n=>`<option ${n===draft.staff?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+    </div>
+    ${slipMore?`<div class="slipHead more">
       <label>取引区分<select onchange="draft.kind=this.value;render()"><option ${draft.kind==='掛売上'?'selected':''}>掛売上</option><option ${draft.kind==='現金売上'?'selected':''}>現金売上</option></select></label>
       <label>納品書No.<input class="nof code" value="${draft.no}" readonly tabindex="-1"></label>
-      <label>売上日<input type="date" value="${draft.date}" onchange="draft.date=this.value;if(!draft.billEdited)draft.billDate=this.value;render()"><span class="wa">${wa(draft.date)}</span></label>
       <label>請求日<input type="date" value="${draft.billDate}" onchange="draft.billDate=this.value;draft.billEdited=true;render()"><span class="wa">${wa(draft.billDate)}</span></label>
+      <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
       <div class="side">
         <div><span>入金予定日</span><b>${due?wa(due):'—'}</b></div>
         <div><span>請求書発行</span><b>${!isCredit(draft)?'現金売上':draft.invoiceId?'<span class="chip ok">発行済</span>':'<span class="chip wait">未発行</span>'}</b></div>
+        ${c?`<div><span>消費税</span><b>${!isCredit(draft)?'伝票ごと（現金売上）':tu==='slip'?'伝票単位':'締日単位'}（締日：${cdLabel(c.closingDay)}）</b></div>`:''}
       </div>
-    </div>
-    <div class="slipHead">
-      <label><span>得意先<span class="req">※必須</span></span><input class="code" value="${esc(c?c.code:'')}" placeholder="コードか名前" onchange="pickCust(this.value)" list="custlist"></label>
-      <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span><em>消費税：${!isCredit(draft)?'伝票ごと（現金売上）':tu==='slip'?'伝票単位':'締日単位'}　締日：${cdLabel(c.closingDay)}</em>`:'<span class="note">得意先コードか名前を入れてください（例：101 → 000101、「橋本」）</span>'}</div>
-      <label>担当者<select onchange="draft.staff=this.value;S.lastStaff=this.value"><option value="">（選ぶ）</option>${[...new Set([...STAFF,draft.staff].filter(Boolean))].map(n=>`<option ${n===draft.staff?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-      <label style="flex:1;min-width:200px">摘要<input value="${esc(draft.memo)}" onchange="draft.memo=this.value" style="width:100%"></label>
-    </div>
+    </div>`:''}
     ${draft.fromOrd&&!draft.id?`<div class="warn" style="margin:8px 0">受注伝票 ${esc(String(((S.orders||[]).find(x=>x.id===draft.fromOrd)||{}).no||''))} の内容を入れました。確かめて<b>「納品書を作って印刷」</b>を押してください。数量を変えてもかまいません。</div>`:''}
     ${draft.filled&&!draft.id&&!draft.fromOrd?`<div class="warn" style="margin:8px 0">前回の伝票 ${draft.filled} と同じ商品・単価を入れました。<b>数量を入れて「納品書を作って印刷」</b>を押してください。</div>`:''}
     ${c?recentBox(c):''}
     <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
     <datalist id="itemlist">${S.items.map(it=>`<option value="${esc(it.code)}">${esc(it.name)}　${fp(it.price)}</option>`).join('')}</datalist>
-    <table class="lines"><tr><th>行</th><th>商品コード</th><th>商品名</th><th class="n">数量<span class="req">※必須</span></th><th>単位</th><th class="n">単価</th><th class="n">金額</th><th>税区</th><th>備考</th><th></th></tr>
+    <table class="lines"><tr><th>行</th>${slipMore?'<th>商品コード</th>':''}<th>品名<span class="note" style="font-weight:normal">（打つと候補が出ます）</span></th><th class="n">数量<span class="req">※必須</span></th>${slipMore?'<th>単位</th>':''}<th class="n">単価</th><th class="n">金額</th>${slipMore?'<th>税区</th><th>備考</th>':''}<th></th></tr>
     ${draft.lines.map((l,i)=>`<tr>
       <td class="note">${i+1}</td>
-      <td><input class="code" list="itemlist" value="${esc(l.code)}" onchange="pickCode(${i},this.value)"></td>
-      <td><input value="${esc(l.name)}" autocomplete="off" oninput="sugg(this,'dr',${i})" onkeydown="suggKey(event)" onblur="suggHide()" onchange="if(!suggJust()){draft.lines[${i}].name=this.value;ensureBlank();render()}" style="min-width:200px;width:100%"></td>
-      <td><input type="number" step="any" value="${l.qty}" style="width:96px" onchange="draft.lines[${i}].qty=this.value;render()"></td>
-      <td><input value="${esc(l.unit)}" style="width:56px" onchange="draft.lines[${i}].unit=this.value"></td>
-      <td><input type="number" step="any" value="${l.price}" style="width:110px" onchange="draft.lines[${i}].price=this.value;render()"></td>
+      ${slipMore?`<td><input class="code" list="itemlist" value="${esc(l.code)}" onchange="pickCode(${i},this.value)"></td>`:''}
+      <td><input value="${esc(l.name)}" autocomplete="off" oninput="sugg(this,'dr',${i})" onkeydown="suggKey(event)" onblur="suggHide()" onchange="if(!suggJust()){draft.lines[${i}].name=this.value;ensureBlank();render()}" style="min-width:240px;width:100%"></td>
+      <td><input type="number" step="any" value="${l.qty}" style="width:110px" onchange="draft.lines[${i}].qty=this.value;render()"></td>
+      ${slipMore?`<td><input value="${esc(l.unit)}" style="width:56px" onchange="draft.lines[${i}].unit=this.value"></td>`:''}
+      <td><input type="number" step="any" value="${l.price}" style="width:120px" onchange="draft.lines[${i}].price=this.value;render()"></td>
       <td class="n">${(l.qty!==''&&l.price!=='')?yen(lineAmt(l)):''}</td>
-      <td><select onchange="draft.lines[${i}].taxRate=+this.value;render()"><option value="10" ${l.taxRate==10?'selected':''}>10%</option><option value="8" ${l.taxRate==8?'selected':''}>8%</option></select></td>
-      <td><input value="${esc(l.note)}" style="width:110px" onchange="draft.lines[${i}].note=this.value"></td>
+      ${slipMore?`<td><select onchange="draft.lines[${i}].taxRate=+this.value;render()"><option value="10" ${l.taxRate==10?'selected':''}>10%</option><option value="8" ${l.taxRate==8?'selected':''}>8%</option></select></td>
+      <td><input value="${esc(l.note)}" style="width:110px" onchange="draft.lines[${i}].note=this.value"></td>`:''}
       <td>${draft.lines.length>1?`<button class="x nof" tabindex="-1" onclick="draft.lines.splice(${i},1);render()">×</button>`:''}</td></tr>`).join('')}
     </table>
     <div class="totals">
@@ -890,7 +898,8 @@ VIEWS.slip = () => {
       <div><span>消費税額等</span><b>${tu==='slip'?yen(t):'<small>締日に計算</small>'}</b></div>
       <div class="big"><span>総合計</span><b>${yen(net+t)}</b></div>
     </div>
-    <p class="note">どの請求書に入るか（締めの期間）は「請求日」で決まります。単価は小数2けたまで入れられます（例 87.44）。金額は1円未満を四捨五入。消費税は得意先の設定で「締日単位（請求書でまとめて）」か「伝票単位」で計算します。</p>
+    ${locked?'':`<div class="mainbtn"><button class="b" onclick="saveSlip(true)">納品書を作って印刷</button></div>`}
+    ${slipMore?`<p class="note">どの請求書に入るか（締めの期間）は「請求日」で決まります。単価は小数2けたまで入れられます（例 87.44）。金額は1円未満を四捨五入。消費税は得意先の設定で「締日単位（請求書でまとめて）」か「伝票単位」で計算します。</p>`:''}
   </div>${previewPane(c)}</div>`;
 };
 function recentBox(c){ const seen={}, L=[]; S.slips.filter(s=>s.customerId===c.id).sort((a,b)=>a.date<b.date?1:-1).forEach(s=>s.lines.forEach(l=>{ if(l.code && !seen[l.code] && L.length<6){ seen[l.code]=1; L.push(l); } }));
@@ -906,6 +915,7 @@ function previewPane(c){ const lines=draft.lines.filter(l=>(l.code||l.name)&&l.q
 function pickCust(v){ v=String(v||'').trim(); let c=custByCode(v);
   if(!c && v){ const k=v.replace(/\s/g,''); const hit=S.customers.filter(x=>(x.name||'').replace(/\s/g,'').includes(k)); if(hit.length===1) c=hit[0]; else if(hit.length>1){ alert('同じ名前を含む得意先がいくつかあります。リストから選んでください：\n'+hit.slice(0,10).map(x=>x.code+'　'+x.name).join('\n')); render(); return; } }
   if(c){ draft.customerId=c.id; const f=fillLast(c.id); render(); if(f) focusQty(); else { const e=document.querySelector('#app table.lines input.code'); if(e) e.focus(); } } else { alert('その得意先は見つかりません（コードか名前で入れてください）'); render(); } }
+let slipMore=false;
 function pickCode(i,v){ const it=S.items.find(x=>x.code===String(v).trim()); const l=draft.lines[i]; l.code=String(v).trim();
   if(it){ Object.assign(l,{name:it.name,unit:it.unit,price:it.price,cost:it.cost,taxRate:it.taxRate}); if(l.qty==='') l.qty=''; }
   ensureBlank(); render();
