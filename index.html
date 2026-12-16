@@ -489,7 +489,6 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 @media(min-width:1150px){.slipgrid{grid-template-columns:minmax(0,1fr)}.pv{display:none}}
 @media(min-width:1560px){.slipgrid:has(.pv){grid-template-columns:minmax(0,1fr) 360px}.pv{display:block;position:sticky;top:130px}}
 table.lines{width:100%}
-.slipgrid>.card{overflow-x:auto}
 /* Fキー：下に浮かせず、上の小さいタブの右はしに置く（中身に重ならない） */
 .subtabs{align-items:center}
 .fkin{margin-left:auto;display:flex;gap:4px;padding-left:16px}
@@ -633,6 +632,11 @@ table td{border-bottom:1px solid #d5dbe5!important}
 .homegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 .homegrid>div>.card,.homegrid>.card{margin:0}
 @media(max-width:900px){.homegrid{grid-template-columns:1fr}.nums.n4{grid-template-columns:repeat(2,1fr)}}
+.slipgrid>.card{overflow:visible}
+.stickfoot{position:sticky;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);margin:10px -24px -22px;padding:12px 24px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:0 0 18px 18px;box-shadow:0 -6px 16px rgba(16,24,40,.06)}
+.stickfoot .totals{margin:0;flex:1}
+.stickfoot .mainbtn{margin:0;position:static}
+@media(max-width:760px){.stickfoot{bottom:calc(76px + env(safe-area-inset-bottom));margin:10px -16px -16px;padding:10px 16px}}
 </style>
 </head>
 <body data-theme="a">
@@ -740,6 +744,10 @@ const slipTax = s => { const t=slipTaxR(s); return t[10]+t[8]; };
 const isCredit = s => s.kind!=='現金売上';
 const bd = s => s.billDate || s.date;   // 請求日（請求の期間・締めはこの日で決まる）
 const PAYROWS = ['現金','小切手','振込','振込手数料','買掛相殺','手形','値引'];
+const PAY_MAIN=['振込','振込手数料']; let payMore=false;
+function payWaitBox(){ const td=today(); const L=dueList().filter(d=>d.rest>0);
+  return `<div class="card"><h2>入金待ちの請求（${L.length}件）</h2><p class="note" style="margin-top:0">押すと、その得意先を入れます。</p>
+  <div class="todo">${L.slice(0,12).map(d=>`<button onclick="pd.customerId='${d.c.id}';render()"><span class="cnt ${d.due<td?'red':''}" style="min-width:auto;padding:0 10px;font-size:13px">${waS(d.due)}</span><span><b>${esc(d.c.name)}</b><small>${d.label}・残り ${yen(d.rest)} 円${d.due<td?'（期日すぎ）':''}</small></span><span class="go">›</span></button>`).join('')||'<p class="note">入金待ちの請求はありません</p>'}</div></div>`; }
 const payTotal = p => PAYROWS.reduce((a,k)=>a+(+p.rows[k]||0),0);
 const cdLabel = cd => cd===-1?'都度':(cd===0?'末日':cd+'日');
 const payLabel = c => (['当月','1ヶ月後','2ヶ月後','3ヶ月後'][+c.payMonth||0]||'')+(+c.payDay?c.payDay+'日':'末日');
@@ -1077,12 +1085,12 @@ VIEWS.slip = () => {
       <td><input value="${esc(l.note)}" style="width:110px" onchange="draft.lines[${i}].note=this.value"></td>`:''}
       <td>${draft.lines.length>1?`<button class="x nof" tabindex="-1" onclick="draft.lines.splice(${i},1);render()">×</button>`:''}</td></tr>`).join('')}
     </table>
-    <div class="totals">
+    <div class="stickfoot"><div class="totals">
       <div><span>合計</span><b>${yen(net)}</b></div>
       <div><span>消費税額等</span><b>${tu==='slip'?yen(t):'<small>締日に計算</small>'}</b></div>
       <div class="big"><span>総合計</span><b>${yen(net+t)}</b></div>
     </div>
-    ${locked?'':`<div class="mainbtn"><button class="b" onclick="saveSlip(true)">納品書を作って印刷</button></div>`}
+    ${locked?'':`<div class="mainbtn"><button class="b" onclick="saveSlip(true)">納品書を作って印刷</button></div>`}</div>
     ${slipMore?`<p class="note">どの請求書に入るか（締めの期間）は「請求日」で決まります。単価は小数2けたまで入れられます（例 87.44）。金額は1円未満を四捨五入。消費税は得意先の設定で「締日単位（請求書でまとめて）」か「伝票単位」で計算します。</p>`:''}
   </div>${previewPane(c)}</div>`;
 };
@@ -1162,7 +1170,7 @@ VIEWS.issue = () => {
 
 // ---------- 入金伝票（日次） ----------
 let pd=null;
-function newPay(){ pd={id:null,no:S.seq.pay+1,date:today(),customerId:'',rows:Object.fromEntries(PAYROWS.map(k=>[k,''])),notes:{小切手:'',振込:'',手形No:'',手形期日:'',値引:''}}; }
+function newPay(){ payMore=false; pd={id:null,no:S.seq.pay+1,date:today(),customerId:'',rows:Object.fromEntries(PAYROWS.map(k=>[k,''])),notes:{小切手:'',振込:'',手形No:'',手形期日:'',値引:''}}; }
 VIEWS.pay = () => {
   if(!pd) newPay();
   const c = pd.customerId ? cust(pd.customerId) : null;
@@ -1174,26 +1182,28 @@ VIEWS.pay = () => {
     : k==='手形'?`手形No <input class="nof" style="width:90px" value="${esc(pd.notes.手形No)}" onchange="pd.notes.手形No=this.value"> 期日 <input type="date" class="nof" value="${esc(pd.notes.手形期日)}" onchange="pd.notes.手形期日=this.value">`
     : k==='振込手数料'?`<span class="note">先方が差し引いた分（当方負担）</span>` : '';
   return `
-  <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button><span style="flex:1"></span><button class="b" onclick="savePay()">登録 <kbd>F12</kbd></button></div>
+  <div class="toolbar"><button class="w" onclick="newPay();render()">＋ 追加</button></div>
   ${formErr?`<div class="errbox">${esc(formErr)}</div>`:''}
   <div class="two">
     <div class="card">
       <div class="slipHead">
         <label>伝票番号<input class="nof code" value="${pd.no}" readonly tabindex="-1"></label>
         <label>入金日<input type="date" value="${pd.date}" onchange="pd.date=this.value;render()"><span class="wa">${wa(pd.date)}</span></label>
-        <label><span>得意先コード<span class="req">※必須</span></span><input class="code" list="custlist" value="${esc(c?c.code:'')}" onchange="pickPayCust(this.value)"></label>
+        <label><span>得意先コード<span class="req">※必須</span></span><input class="code" list="custlist" placeholder="コードか名前" style="width:170px" value="${esc(c?c.code:'')}" onchange="pickPayCust(this.value)"></label>
         <div class="custbox">${c?`<b>${esc(c.name)}</b><span>${esc(c.dept||'')}</span>`:'<span class="note">得意先コードを入れてください</span>'}</div>
       </div>
       <datalist id="custlist">${S.customers.map(c=>`<option value="${esc(c.code)}">${esc(c.name)}</option>`).join('')}</datalist>
       <table><tr><th>入金区分</th><th class="n">入金額</th><th>摘要</th></tr>
-      ${PAYROWS.map(k=>`<tr><td><b>${k}</b></td><td><input type="number" step="any" style="width:140px" value="${pd.rows[k]}" onchange="pd.rows['${k}']=this.value;render()"></td><td>${noteCell(k)}</td></tr>`).join('')}
-      <tr class="sum"><td>合計</td><td class="n">${yen(total)}</td><td></td></tr></table>
+      ${PAYROWS.filter(k=>PAY_MAIN.includes(k)||payMore||+pd.rows[k]).map(k=>`<tr><td><b>${k}</b></td><td><input type="number" step="any" style="width:140px" value="${pd.rows[k]}" onchange="pd.rows['${k}']=this.value;render()"></td><td>${noteCell(k)}</td></tr>`).join('')}
+      </table>
+      ${payMore?'':`<button class="w sm" style="margin-top:8px" onclick="payMore=true;render()">▼ そのほか（現金・小切手・買掛相殺・手形・値引）</button>`}
+      <div class="stickfoot"><div class="totals"><div class="big"><span>入金の合計</span><b>${yen(total)}</b></div></div><div class="mainbtn"><button class="b" onclick="savePay()">登録 <kbd>F12</kbd></button></div></div>
     </div>
-    <div class="card"><h2>${li?'請求書発行済':'請求書はまだ発行していません'}</h2>
+    ${!c?payWaitBox():`<div class="card"><h2>${li?'請求書発行済':'請求書はまだ発行していません'}</h2>
       ${li?`<div class="kv"><span>請求日</span><b>${wa(li.periodTo)}</b><span>繰越残高</span><b>${yen(li.carry)}</b><span>入金額</span><b>${yen(li.paid)}</b><span>発生額</span><b>${yen(li.sales+li.tax)}</b><span>今回請求額</span><b>${yen(li.total)}</b><span>入金予定日</span><b>${wa(dueFor(c,li.periodTo))}</b></div>`:''}
       ${c?`<div class="kv" style="margin-top:12px"><span>いまの売掛残高</span><b>${yen(balanceAt(c.id,'9999-12-31'))}</b></div>`:''}
       ${c?unpaidBox(c, total):''}
-    </div>
+    </div>`}
   </div>
   <div class="card"><h2>最近の入金伝票</h2><table><tr><th>伝票番号</th><th>入金日</th><th>得意先</th><th>内訳</th><th class="n">合計</th><th></th></tr>
   ${recent.map(p=>{ const lt=lockedTo(p.customerId); const lk=lt&&p.date<=lt; return `<tr><td>${p.no}</td><td>${waS(p.date)}</td><td>${esc(cust(p.customerId).name)}</td><td class="note">${PAYROWS.filter(k=>+p.rows[k]).map(k=>k+' '+yen(p.rows[k])).join('　')}</td><td class="n">${yen(payTotal(p))}</td><td>${lk?'<span class="note">締め済</span>':`<button class="x nof" onclick="delPay('${p.id}')">削除</button>`}</td></tr>`; }).join('')||'<tr><td colspan="6" class="note">まだありません</td></tr>'}</table></div>`;
@@ -1203,7 +1213,7 @@ function unpaidBox(c, now){ const L=dueList().filter(d=>d.c.id===c.id && d.rest>
   return `<h3>未入金の請求（古い順にこの入金を当てます）</h3><table><tr><th>入金予定日</th><th>請求月</th><th class="n">残り</th><th class="n">この入金のあと</th></tr>
   ${L.map(d=>{ const use=Math.min(left,d.rest); left-=use; const after=d.rest-use; return `<tr><td>${waS(d.due)}${d.due<today()?' <span class="chip ng">期日すぎ</span>':''}</td><td>${d.label}</td><td class="n">${yen(d.rest)}</td><td class="n">${after?yen(after):'<span class="chip ok">入金済</span>'}</td></tr>`; }).join('')}
   <tr class="sum"><td colspan="2">合計</td><td class="n">${yen(sum)}</td><td class="n">${yen(Math.max(0,sum-now))}</td></tr></table>`; }
-function pickPayCust(v){ const c=custByCode(v); if(c){ pd.customerId=c.id; render(); const f=document.querySelector('#app table input[type=number]'); if(f) f.focus(); } else { alert('その得意先コードはありません'); render(); } }
+function pickPayCust(v){ v=String(v).trim(); let c=custByCode(v); if(!c&&v){ const M=S.customers.filter(x=>x.name.includes(v)); if(M.length===1) c=M[0]; } if(c){ pd.customerId=c.id; render(); const f=document.querySelector('#app table input[type=number]'); if(f) f.focus(); } else { alert('その得意先コードはありません'); render(); } }
 function savePay(){
   if(!pd.customerId){ setErr('得意先コードを入れてください'); return; }
   if(!payTotal(pd)){ setErr('入金額を、どれか1つの区分（振込など）に入れてください'); return; }
