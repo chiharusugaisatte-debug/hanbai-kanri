@@ -515,7 +515,7 @@ table.lines{width:100%}
 const KEY = 'hanbai-kanri-v2';
 const blank = () => ({
   company:{name:'',zip:'',address:'',tel:'',fax:'',regno:'',bank:'',bank2:'',rounding:'floor'},
-  customers:[], items:[], slips:[], payments:[], invoices:[], orders:[], seq:{slip:13500,pay:500,inv:0,ord:0}
+  customers:[], items:[], slips:[], payments:[], invoices:[], orders:[], notices:[], users:[], seq:{slip:13500,pay:500,inv:0,ord:0}
 });
 let S = load();
 function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return d? Object.assign(blank(), d) : blank(); }catch(e){ return blank(); } }
@@ -570,7 +570,7 @@ async function doLogin(ev){ ev.preventDefault();
   CL.user=data.user; await afterLogin(); }
 async function afterLogin(){
   try{ await cloudLoad(); }catch(e){ loginView('データを読み込めませんでした（'+(e.message||e)+'）'); return; }
-  CL.ready=true; document.body.classList.remove('locked'); const o=document.getElementById('login'); if(o) o.remove();
+  CL.ready=true; document.body.classList.remove('locked'); S.users=S.users||[]; if(who() && !S.users.includes(who())){ S.users.push(who()); save(); } const o=document.getElementById('login'); if(o) o.remove();
   CL.sb.channel('st').on('postgres_changes',{event:'UPDATE',schema:'public',table:'hanbai_state'},async p=>{ if(p.new && p.new.version>CL.ver && !CL.saving){ await cloudLoad(); render(); toast((p.new.updated_by||'ほかの人')+' さんの入力を反映しました'); } }).subscribe();
   window.addEventListener('focus', async ()=>{ if(CL.saving) return; const r=await CL.sb.from('hanbai_state').select('version').eq('id','main').maybeSingle(); if(r.data && r.data.version>CL.ver){ await cloudLoad(); render(); } });
   render(); setSync('最新です');
@@ -666,11 +666,13 @@ function render(){
   const cw=where();
   document.getElementById('nav').innerHTML = `<div class="topbar"><div class="brand"><div class="logo">販</div><div><small>幸手スプリング</small><b>販売管理</b></div></div>
     <div class="pills">${MENU.map(g=>`<button class="${g===cw.g?'on':''}" onclick="go('${g.items[0][0]}')">${g.t}</button>`).join('')}</div>
-    <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span><b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
+    <div class="topr" id="topr"></div>${CL.on&&CL.user?`<div class="me"><span id="sync" class="note"></span>${(()=>{ const n=unreadN(); return `<button class="${n?'b':'w'} sm" onclick="go('home')" title="お知らせ">🔔${n?' '+n:''}</button>`; })()}<b>${esc(who())}</b><button class="w sm" onclick="doLogout()">ログアウト</button></div>`:''}</div>` +
     (cw.g.items.length>1?`<div class="subtabs">${cw.g.items.filter(x=>!x[2]||x[0]===tab).map(([k,t,soon])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${t}${soon?'<span class="soon">準備中</span>':''}</button>`).join('')}</div>`:'');
   try{ const tr=document.getElementById('topr'); if(!window._jt){ const hj=document.querySelector('header .jump'), ht=document.querySelector('header .theme'); if(hj&&ht) window._jt=[hj,ht]; } if(tr&&tr.append&&window._jt) tr.append(...window._jt); }catch(e){}
   const w=where(); document.getElementById('pageTitle').textContent=w.it[1]; document.getElementById('crumb').textContent = w.g.t==='ホーム' ? wa(today()) : w.g.t;
-  document.getElementById('app').innerHTML = VIEWS[tab]();
+  const UG=urgentList();
+  document.getElementById('app').innerHTML = (UG.length?`<div onclick="go('home')" style="cursor:pointer;background:#dc2626;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:16px"><b>🚨 至急 ${UG.length}件</b>　${UG.slice(0,3).map(n=>esc(n.from)+'：'+esc(n.text)).join('　／　')}${UG.length>3?'　ほか':''}<small style="float:right;opacity:.9">${tab==='home'?'下のお知らせで確認':'ホームで見る ›'}</small></div>`:'') + VIEWS[tab]();
+  { const n=unreadN(); if(window._unr!==undefined && n>window._unr) toast(UG.length>(window._ug||0)?'🚨 至急のお知らせが届きました':'🔔 お知らせが届きました（ホームで見られます）'); window._unr=n; window._ug=UG.length; if(tab==='home') markRead(); }
   drawFkeys();
   if(wantFocus!==null){ const n=wantFocus; wantFocus=null; focusIdx(n); }
   // 入力欄からほかの欄へクリック／Tabで移ったときに画面を作り直すと、移った先の欄が消えてカーソルが行方不明になり、
@@ -682,6 +684,42 @@ const VIEWS = {};
 const soon = (t,jdl) => () => `<div class="card soonbox"><b>${t}は準備中です</b>いまのJDLの「${jdl}」にあたる画面です。使い方をうかがってから作ります。</div>`;
 VIEWS.est = soon('見積書','日次 › 見積書'); VIEWS.anl = soon('売上分析','月次 › 売上分析');
 VIEWS.link = soon('会計連動','管理 › 会計連動（財務へのデータ送り）'); VIEWS.carry = soon('次期繰越','管理 › 次期繰越');
+
+// ---------- お知らせ・メッセージ・やること（ホームに出す。読んだかどうかは、このパソコンに覚える） ----------
+const me = () => who() || 'このパソコン';
+const NT_ALL='みんな';
+function ntMine(){ const m=me(); return (S.notices||[]).filter(n=>n.to===NT_ALL||n.to===m||n.from===m); }
+function seenAt(){ try{ return localStorage.getItem(KEY+'-seen-'+me())||''; }catch(e){ return ''; } }
+function unreadN(){ const t=seenAt(), m=me(); return ntMine().filter(n=>n.from!==m && n.at>t).length; }
+function markRead(){ const l=ntMine(); if(!l.length) return; const mx=l.reduce((a,n)=>n.at>a?n.at:a,''); setTimeout(()=>{ try{ localStorage.setItem(KEY+'-seen-'+me(),mx); }catch(e){} },4000); }
+function addNotice(to,kind,text,urgent){ S.notices=S.notices||[]; S.notices.push({id:uid(),at:new Date().toISOString(),from:me(),to,kind,text,urgent:!!urgent,done:false,doneBy:''}); if(S.notices.length>300) S.notices=S.notices.slice(-300); }
+let ntTo=NT_ALL, ntKind='msg', ntUrg=false;
+// 至急で、まだ見ていない（やることはまだ済んでいない）もの。どの画面でも上に赤く出す
+function urgentList(){ const m=me(), t=seenAt(); return ntMine().filter(n=>n.urgent && !n.done && n.from!==m && (n.kind==='task' || n.at>t)); }
+function ntSend(){ const el=document.getElementById('ntText'); const t=(el&&el.value||'').trim(); if(!t){ alert('知らせることを書いてください'); return; } addNotice(ntTo,ntKind,t,ntUrg); ntUrg=false; save(); toast(ntKind==='task'?'やることを送りました':'メッセージを送りました'); render(); }
+function ntDone(id){ const n=S.notices.find(x=>x.id===id); if(!n) return; n.done=!n.done; n.doneBy=n.done?me():''; save(); render(); }
+function ntDel(id){ if(!confirm('このお知らせを消しますか？')) return; S.notices=S.notices.filter(x=>x.id!==id); save(); render(); }
+function ntWhen(iso){ const d=new Date(iso), t=today(); const ds=ymd(d); const hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); return (ds===t?'今日 ':waS(ds)+' ')+hm; }
+function noticeCard(){
+  const m=me(), seen=seenAt();
+  const L=ntMine().sort((a,b)=>{ const ua=a.urgent&&!a.done, ub=b.urgent&&!b.done; if(ua!==ub) return ua?-1:1; const ta=a.kind==='task'&&!a.done, tb=b.kind==='task'&&!b.done; if(ta!==tb) return ta?-1:1; return a.at<b.at?1:-1; }).slice(0,12);
+  const others=[NT_ALL,...(S.users||[]).filter(u=>u!==m)];
+  const kb=(k,t)=>`<button class="${ntKind===k?'b':'w'} sm" onclick="ntKind='${k}';render()">${t}</button>`;
+  return `<div class="card" style="margin-bottom:18px"><h2>🔔 お知らせ・やること</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <select onchange="ntTo=this.value">${others.map(u=>`<option ${u===ntTo?'selected':''}>${esc(u)}</option>`).join('')}</select><span class="note">へ</span>
+      ${kb('msg','メッセージ')}${kb('task','やること')}
+      <button class="w sm" onclick="ntUrg=!ntUrg;render()" style="${ntUrg?'background:#dc2626;color:#fff;border-color:#dc2626':'color:#dc2626;border-color:#fca5a5'}">${ntUrg?'✔ 至急':'至急'}</button>
+      <input id="ntText" placeholder="${ntKind==='task'?'例：橋本スプリングに納期の電話をする':'例：明日の配達は午後になります'}" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'&&!event.isComposing)ntSend()">
+      <button class="b" onclick="ntSend()">送る</button>
+    </div>
+    ${L.length?`<div>${L.map(n=>{ const isNew=n.from!==m && n.at>seen; const task=n.kind==='task';
+      const red=n.urgent&&!n.done; return `<div style="display:flex;gap:10px;align-items:center;padding:9px 8px;border-top:1px solid #e5e7eb;${red?'background:#fef2f2;border-left:4px solid #dc2626;color:#991b1b;':''}${n.done?'opacity:.5':''}">
+        ${task?`<input type="checkbox" ${n.done?'checked':''} onchange="ntDone('${n.id}')" title="済み" style="width:20px;height:20px">`:`<span style="width:20px;text-align:center">${n.kind==='auto'?'📦':'💬'}</span>`}
+        <div style="flex:1"><div>${isNew?'<b style="color:#dc2626">● </b>':''}${n.urgent?'<b style="background:#dc2626;color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px">至急</b>':''}${task?'<b>やること：</b>':''}${n.done?'<s>'+esc(n.text)+'</s>':esc(n.text)}</div>
+        <small class="note">${esc(n.from)} → ${esc(n.to)}　${ntWhen(n.at)}${n.done?'　済み（'+esc(n.doneBy)+'）':''}</small></div>
+        ${n.from===m?`<button class="x nof" title="消す" onclick="ntDel('${n.id}')">×</button>`:''}</div>`; }).join('')}</div>`:'<p class="note">まだありません。</p>'}
+  </div>`; }
 
 // ---------- ホーム ----------
 VIEWS.home = () => {
@@ -700,6 +738,7 @@ VIEWS.home = () => {
   const todo=(n,red,title,sub,act)=>`<button onclick="${act}"><span class="cnt ${n?(red?'red':''):'zero'}">${n}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   return `
   <div class="hello"><h2 data-sub="${wa(today())}　${esc(S.company.name||'')}">今日やること</h2></div>
+  ${noticeCard()}
   <div class="flow"><button onclick="go('slip')"><em>1</em>納品書を作る</button><i>→</i><button onclick="go('pay')"><em>2</em>入金伝票</button><i>→</i><button onclick="go('bill')"><em>3</em>締めて請求書</button><i>→</i><button onclick="go('billList')"><em>4</em>送付</button><i>→</i><button onclick="go('due')"><em>5</em>入金の確認</button></div>
   <div class="two">
     <div class="card"><h2>やり残し</h2><div class="todo">
@@ -777,7 +816,7 @@ function saveOrd(){ const lines=od.lines.filter(l=>(l.code||l.name) && l.qty!=='
   if(!lines.length){ alert('品名と数量を、1行以上入れてください'); return; }
   S.orders=S.orders||[]; let o;
   if(od.id && (o=S.orders.find(x=>x.id===od.id))){ if(o.slipId){ alert('もう納品書になった受注は直せません'); return; } Object.assign(o,{date:od.date,due:od.due,customerId:od.customerId,staff:od.staff,memo:od.memo,lines}); }
-  else { S.seq.ord=(S.seq.ord||0)+1; o={id:uid(),no:S.seq.ord,date:od.date,due:od.due,customerId:od.customerId,staff:od.staff,memo:od.memo,lines,by:who()}; S.orders.push(o); }
+  else { S.seq.ord=(S.seq.ord||0)+1; o={id:uid(),no:S.seq.ord,date:od.date,due:od.due,customerId:od.customerId,staff:od.staff,memo:od.memo,lines,by:who()}; S.orders.push(o); addNotice(NT_ALL,'auto',`新しい受注：${cust(o.customerId).name||''}　${(o.lines[0]||{}).name||''} ${fq((o.lines[0]||{}).qty)}${o.lines.length>1?' ほか'+(o.lines.length-1)+'品':''}${o.staff?'（'+o.staff+'）':''}`); }
   if(od.staff) S.lastStaff=od.staff; save(); toast(`受注 ${o.no} を保存しました`); newOrd(); render(); }
 function openOrd(id){ const o=S.orders.find(x=>x.id===id); od=JSON.parse(JSON.stringify(o)); render(); window.scrollTo(0,0); }
 function delOrd(id){ const o=S.orders.find(x=>x.id===id); if(o.slipId){ alert('もう納品書になった受注は消せません'); return; } if(confirm(`受注 ${o.no} を削除しますか？`)){ S.orders=S.orders.filter(x=>x.id!==id); save(); newOrd(); render(); } }
