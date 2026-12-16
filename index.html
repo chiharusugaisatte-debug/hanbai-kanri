@@ -438,6 +438,16 @@ body[data-theme=b] .mdlist .mid b{font-size:16px}
 
 /* ===== 納品書・納品書（控）・受領書（今まで使っていた控えと同じ形・A4横） ===== */
 @page land{size:A4 landscape;margin:8mm}
+/* ===== 売掛表（A4横） ===== */
+.artbl th,.artbl td{white-space:nowrap;font-size:12px;padding:5px 6px} .artbl tr.argrp td{border-top:3px double var(--line)}
+.arp{width:281mm;height:192mm;box-sizing:border-box;padding:1mm 2mm;background:#fff;color:#000;font-family:"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif;font-size:8pt}
+.arp .arh{display:flex;justify-content:space-between;font-size:9pt;margin-bottom:1.5mm}
+.arp table{border-collapse:collapse;width:100%;table-layout:fixed}
+.arp th{font-weight:normal;font-size:7pt;border:0.6pt solid #000;padding:0.6mm 0.5mm;text-align:left;vertical-align:bottom;line-height:1.15;background:none!important;color:#000}
+.arp td{border:0.6pt solid #000;padding:0 0.8mm;height:4.75mm;line-height:1.1;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:7.5pt;background:none!important;color:#000}
+.arp td.n{text-align:right} .arp td.c{text-align:center;font-size:6.5pt} .arp td.nm{font-size:7.5pt}
+.arp td.mm{border:0;font-size:6.5pt;padding-left:1mm} .arp .bl{border-left:2pt double #000}
+.arp tr.g td{border-top:1.8pt double #000} .arp tr.g td.mm{border-top:0} .arp tr.t td{border-top:1.2pt solid #000}
 /* ===== 振替伝票（コクヨ テ-10 に重ねて印字。位置は mm） ===== */
 .fdp{position:relative;overflow:hidden;background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;box-sizing:border-box}
 .fdp .fdt{position:absolute;white-space:nowrap;overflow:hidden;line-height:4.6mm;height:4.6mm}
@@ -843,7 +853,7 @@ const MENU = [
   {t:'売上',items:[['ord','納品書台帳'],['slip','納品書を作る'],['issue','納品書の一覧・印刷'],['est','見積書',1]]},
   {t:'入金',items:[['pay','入金伝票'],['due','入金予定']]},
   {t:'請求',items:[['bill','請求書を発行'],['billList','請求一覧・送付']]},
-  {t:'帳簿',items:[['ar','売掛管理'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
+  {t:'帳簿',items:[['ar','売掛表'],['ledger','得意先元帳'],['daily','日計表'],['anl','売上分析',1]]},
   {t:'設定',items:[['master','得意先・商品'],['import','データの取り込み'],['company','自社情報'],['env','控え（バックアップ）'],['link','会計連動',1],['carry','次期繰越',1]]}
 ];
 const JUMP = {'0':'home','1':'slip','101':'est','102':'ord','103':'slip','104':'issue','3':'pay','4':'bill','8':'master','9':'env'};
@@ -1514,7 +1524,7 @@ function runBill(){
   const ids=[];
   T.forEach(({c,v})=>{ S.seq.inv++; const inv=Object.assign({id:uid(),no:S.seq.inv,month:bf.month,issueDate:today(),sent:{state:'未送付',by:c.sendBy||'郵送',at:'',ok:''},snap:{code:c.code,name:c.name,email:c.email||'',emailName:c.emailName||'',dept:c.dept||'',honorific:c.honorific||'御中',zip:c.zip||'',address:c.address||'',company:{...S.company}}},v);
     S.invoices.push(inv); S.slips.forEach(s=>{ if(v.slipIds.includes(s.id)) s.invoiceId=inv.id; }); ids.push(inv.id); });
-  save(); bf.preview=false; render(); toast(`請求書を ${ids.length} 件発行しました`); printInvoices(ids);
+  arMonth=bf.month; save(); bf.preview=false; render(); toast(`請求書を ${ids.length} 件発行しました（売掛表にも入りました）`); printInvoices(ids);
 }
 
 // ---------- 請求一覧（月次） ----------
@@ -1577,22 +1587,51 @@ function mailInv(id){ const i=S.invoices.find(x=>x.id===id); const c=cust(i.cust
   toast('メールソフトを開きます（開かないときは、メールソフトの設定が必要です）。PDFは手で添付してください'); }
 function undoInv(id){ if(!confirm('この請求書の発行を取り消しますか？（納品書と入金伝票はまた直せるようになります）')) return; S.invoices=S.invoices.filter(i=>i.id!==id); S.slips.forEach(s=>{ if(s.invoiceId===id) delete s.invoiceId; }); blOpen=null; save(); render(); }
 
-// ---------- 売掛管理（月次） ----------
+// ---------- 売掛表（月次） ----------
 let arMonth=null;
+// ---------- 売掛表（月次・今まで使っていた売掛表と同じ形） ----------
+// 請求書（締め）の月で数える。前月の差引残 − 当月の入金 ＋ 当月の請求（売上＋消費税）＝ 差引残。
+// 開始残高は「移行日の売掛残（アプリに入れた入金を引く前）」。
+let arAll=false;
+function arCalc(month){ const from=`${month}-01`; const [y,m]=month.split('-').map(Number); const to=`${month}-${pad2(lastDay(y,m))}`;
+  const md=d=>{ const [,mm,dd]=d.split('-').map(Number); return `${mm}/${dd}`; };
+  const grp=c=>{ const d=+c.closingDay||0; return d===-1?99:d===0?98:d; };
+  const L=S.customers.slice().sort((a,b)=>grp(a)-grp(b)||(a.code<b.code?-1:1)).map(c=>{
+    const inv=S.invoices.filter(i=>i.customerId===c.id); const pay=S.payments.filter(p=>p.customerId===c.id);
+    const start=(+c.opening||0)+inv.filter(i=>i.month<month).reduce((a,i)=>a+i.sales+i.tax,0)-pay.filter(p=>p.date<from).reduce((a,p)=>a+payTotal(p),0);
+    const P=pay.filter(p=>p.date>=from&&p.date<=to).sort((a,b)=>a.date<b.date?-1:1); const r=k=>P.reduce((a,p)=>a+(+p.rows[k]||0),0);
+    const cash=r('現金')+r('振込')+r('小切手'), disc=r('振込手数料')+r('値引'), other=r('買掛相殺'), tg=r('手形');
+    const tgd=[...new Set(P.filter(p=>+p.rows['手形']&&p.notes&&p.notes.手形期日).map(p=>md(p.notes.手形期日)))].join(',');
+    const paid=cash+disc+other+tg, carry=start-paid;
+    const I=inv.filter(i=>i.month===month); const sales=I.reduce((a,i)=>a+i.sales,0), tax=I.reduce((a,i)=>a+i.tax,0);
+    return {c,grp:grp(c),start,dates:[...new Set(P.map(p=>md(p.date)))].join(','),cash,disc,other,tgd,tg,paid,carry,sales,tax,ar:sales+tax,end:carry+sales+tax,memo:((S.arMemo||{})[month]||{})[c.id]||''}; });
+  const R=L.filter(x=>arAll||x.start||x.paid||x.ar||x.end||x.memo);
+  const T={}; ['start','cash','disc','other','tg','paid','carry','sales','tax','ar','end'].forEach(k=>T[k]=R.reduce((a,x)=>a+x[k],0));
+  return {R,T}; }
+function setArMemo(cid,v){ S.arMemo=S.arMemo||{}; S.arMemo[arMonth]=S.arMemo[arMonth]||{}; if(v) S.arMemo[arMonth][cid]=v; else delete S.arMemo[arMonth][cid]; save(); }
+const arCode = c => String(c.code||'').replace(/^0+(?=\d)/,'');
+const arN = n => n?yen(n):'';
 VIEWS.ar = () => {
-  arMonth=arMonth||today().slice(0,7); const [y,m]=arMonth.split('-').map(Number);
-  const from=`${arMonth}-01`, to=`${arMonth}-${pad2(lastDay(y,m))}`, prevEnd=addDays(from,-1);
-  let T={a:0,b:0,c:0,d:0,e:0};
-  const rows=S.customers.slice().sort((a,b)=>a.code<b.code?-1:1).map(c=>{ const ev=events(c.id).filter(e=>e.date>=from&&e.date<=to);
-    const a=balanceAt(c.id,prevEnd), b=ev.filter(e=>e.type==='slip').reduce((x,e)=>x+e.amt,0), t=ev.filter(e=>e.type==='stax'||e.type==='itax').reduce((x,e)=>x+e.amt,0), p=-ev.filter(e=>e.type==='pay').reduce((x,e)=>x+e.amt,0), e=balanceAt(c.id,to);
-    if(!a&&!b&&!t&&!p&&!e) return ''; T.a+=a;T.b+=b;T.c+=t;T.d+=p;T.e+=e;
-    return `<tr class="click" onclick="ledC='${c.id}';go('ledger')"><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="n">${yen(a)}</td><td class="n">${yen(b)}</td><td class="n">${yen(t)}</td><td class="n">${yen(p)}</td><td class="n"><b>${yen(e)}</b></td></tr>`; }).join('');
-  return `<div class="card"><h2>売掛管理</h2><label>月<input type="month" class="nof" value="${arMonth}" onchange="arMonth=this.value;render()"><span class="wa">${waM(arMonth).replace('度','')}</span></label>
-  <table><tr><th>コード</th><th>得意先名</th><th class="n">前月残高</th><th class="n">売上（税抜）</th><th class="n">消費税</th><th class="n">入金</th><th class="n">当月残高</th></tr>
-  ${rows||'<tr><td colspan="7" class="note">この月の動きはありません</td></tr>'}
-  <tr class="sum"><td></td><td>合計</td><td class="n">${yen(T.a)}</td><td class="n">${yen(T.b)}</td><td class="n">${yen(T.c)}</td><td class="n">${yen(T.d)}</td><td class="n">${yen(T.e)}</td></tr></table>
-  <p class="note">行をクリックすると、その得意先の元帳が開きます。締日単位の消費税は、請求書を発行した日（締め日）に入ります。</p></div>`;
+  arMonth=arMonth||today().slice(0,7); const {R,T}=arCalc(arMonth);
+  const noInv=!S.invoices.some(i=>i.month===arMonth);
+  const sep=(x,i)=>i>0&&R[i-1].grp!==x.grp?' class="click argrp"':' class="click"';
+  return `<div class="card"><h2>売掛表</h2>
+  <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap"><label>月<input type="month" class="nof" value="${arMonth}" onchange="arMonth=this.value;render()"><span class="wa">${waM(arMonth).replace('度','')}</span></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" class="nof" ${arAll?'checked':''} onchange="arAll=this.checked;render()" style="width:18px;height:18px">動きのない得意先も出す</label>
+    <span style="flex:1"></span><button class="b" onclick="arPrint()">🖨 印刷（A4横）</button></div>
+  ${noInv?`<p class="errbox" style="background:#fffbeb;border-color:#f59e0b;color:#92400e">この月の請求書はまだ発行していません。請求書を発行すると、売上高・消費税・売掛金がここに入ります。</p>`:''}
+  <div style="overflow-x:auto"><table class="artbl"><tr><th>コード</th><th>得意先名</th><th class="n">差引残</th><th>入金日</th><th class="n">現金・振込<br>小切手</th><th class="n">売上値引<br><small>手数料</small></th><th class="n">その他<br><small>相殺</small></th><th>日付</th><th class="n">151<br>受取手形</th><th class="n">当月決済</th><th class="n">次月繰越</th><th class="n">612<br>売上高</th><th class="n">324<br>消費税</th><th class="n">152<br>売掛金</th><th class="n">差引残</th><th>メモ</th></tr>
+  ${R.map((x,i)=>`<tr${sep(x,i)}><td onclick="ledC='${x.c.id}';go('ledger')">${esc(arCode(x.c))}</td><td onclick="ledC='${x.c.id}';go('ledger')">${esc(x.c.name)}</td><td class="n">${yen(x.start)}</td><td>${x.dates}</td><td class="n">${arN(x.cash)}</td><td class="n">${arN(x.disc)}</td><td class="n">${arN(x.other)}</td><td>${x.tgd}</td><td class="n">${arN(x.tg)}</td><td class="n">${yen(x.paid)}</td><td class="n">${yen(x.carry)}</td><td class="n">${arN(x.sales)}</td><td class="n">${yen(x.tax)}</td><td class="n">${yen(x.ar)}</td><td class="n"><b>${yen(x.end)}</b></td><td><input class="nof" style="width:140px" value="${esc(x.memo)}" placeholder="" onchange="setArMemo('${x.c.id}',this.value)"></td></tr>`).join('')||'<tr><td colspan="16" class="note">この月の動きはありません</td></tr>'}
+  <tr class="sum"><td></td><td>合計</td><td class="n">${yen(T.start)}</td><td></td><td class="n">${yen(T.cash)}</td><td class="n">${yen(T.disc)}</td><td class="n">${yen(T.other)}</td><td></td><td class="n">${yen(T.tg)}</td><td class="n">${yen(T.paid)}</td><td class="n">${yen(T.carry)}</td><td class="n">${yen(T.sales)}</td><td class="n">${yen(T.tax)}</td><td class="n">${yen(T.ar)}</td><td class="n">${yen(T.end)}</td><td></td></tr></table></div>
+  <p class="note">請求書を発行すると自動でできあがります。並びは締め日ごと（15日・20日・25日・末・都度）、コード順です。売上値引には振込手数料と値引、その他には買掛相殺が入ります。コードか名前をクリックすると、その得意先の元帳が開きます。</p></div>`;
 };
+function arPrint(){ const {R,T}=arCalc(arMonth); const [y,m]=arMonth.split('-'); const PER=34; const pages=[]; for(let i=0;i<Math.max(R.length,1);i+=PER) pages.push(R.slice(i,i+PER));
+  const W=[9,40,17,10,17,12,14,9,16,17,17,17,14,17,17,14];
+  const H=['ｺｰﾄﾞ','得意先名','差引残','入金日','現金、振込、小<br>切手、相殺','売上値引','その他','日付','151受取手形','当月決済','次月繰越','612売上高','324消費税','152売掛金','差引残',''];
+  const head=`<colgroup>${W.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup><tr>${H.map((h,i)=>`<th${i===11?' class="bl"':''}${i===15?' style="border:0"':''}>${h}</th>`).join('')}</tr>`;
+  const row=(x,i,P)=>`<tr${i>0&&P[i-1].grp!==x.grp?' class="g"':''}><td class="n">${esc(arCode(x.c))}</td><td class="nm">${esc(x.c.name)}</td><td class="n">${yen(x.start)}</td><td class="c">${x.dates.replace(/,/g,'<br>')}</td><td class="n">${arN(x.cash)}</td><td class="n">${arN(x.disc)}</td><td class="n">${arN(x.other)}</td><td class="c">${x.tgd.replace(/,/g,'<br>')}</td><td class="n">${arN(x.tg)}</td><td class="n">${yen(x.paid)}</td><td class="n">${yen(x.carry)}</td><td class="n bl">${arN(x.sales)}</td><td class="n">${yen(x.tax)}</td><td class="n">${yen(x.ar)}</td><td class="n">${yen(x.end)}</td><td class="mm">${esc(x.memo)}</td></tr>`;
+  const tot=`<tr class="t"><td></td><td>合計</td><td class="n">${yen(T.start)}</td><td></td><td class="n">${yen(T.cash)}</td><td class="n">${yen(T.disc)}</td><td class="n">${yen(T.other)}</td><td></td><td class="n">${yen(T.tg)}</td><td class="n">${yen(T.paid)}</td><td class="n">${yen(T.carry)}</td><td class="n bl">${yen(T.sales)}</td><td class="n">${yen(T.tax)}</td><td class="n">${yen(T.ar)}</td><td class="n">${yen(T.end)}</td><td class="mm"></td></tr>`;
+  doPrint(pages.map((P,pi)=>`<div class="arp"><div class="arh"><span>${y}/${+m} 売掛表</span><span>${pi+1}/${pages.length}</span></div><table>${head}${P.map((x,i)=>row(x,i,P)).join('')}${pi===pages.length-1?tot:''}</table></div>`),'land'); }
 
 // ---------- 入金予定（月次） ----------
 function dueList(){
