@@ -628,6 +628,11 @@ table td{border-bottom:1px solid #d5dbe5!important}
   .kpick label{width:auto!important;flex:0 0 auto;margin:0!important}
   .ntc button{white-space:nowrap;padding:8px 10px}
 }
+.nums.n4{grid-template-columns:repeat(4,1fr)}
+.nums>div.bad{border-color:#fca5a5;background:#fef2f2} .nums>div.bad b{color:#b91c1c}
+.homegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.homegrid>div>.card,.homegrid>.card{margin:0}
+@media(max-width:900px){.homegrid{grid-template-columns:1fr}.nums.n4{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body data-theme="a">
@@ -881,13 +886,16 @@ VIEWS.home = () => {
   const go4=[['ord','☰','納品書台帳'],['slip','✚','納品書を作る'],['pay','¥','入金伝票'],['bill','✉','請求書']];
   return `
   <div class="hi2"><b>${meName()?esc(meName())+'さん、お疲れ様です':'お疲れ様です'}</b><span>${wa(today())}</span></div>
-  ${noticeCard()}
-  <div class="go4">${go4.map(([t,ic,l])=>`<button onclick="go('${t}')"><i>${ic}</i>${l}</button>`).join('')}</div>
-  <div class="card"><h2>やり残し</h2>${T.length?`<div class="todo">${T.map(x=>todo(...x)).join('')}</div>`:'<p style="margin:4px 0;font-size:15px">✔ やり残しはありません</p>'}</div>
-  <div class="nums">
+  <div class="nums n4">
     <div><span>今月の売上（税抜）</span><b>${yen(mS.reduce((a,s)=>a+slipNet(s),0))}<small>円</small></b></div>
     <div><span>今月の入金</span><b>${yen(mP.reduce((a,p)=>a+payTotal(p),0))}<small>円</small></b></div>
-    <div><span>これから入るお金</span><b>${yen(overAmt+soonAmt)}<small>円</small></b>${overAmt?`<em>うち期日すぎ ${yen(overAmt)}円</em>`:''}</div>
+    <div><span>これから入るお金</span><b>${yen(overAmt+soonAmt)}<small>円</small></b></div>
+    <div class="${overAmt?'bad':''}" ${overAmt?`onclick="go('due')" style="cursor:pointer"`:''}><span>入金の期日すぎ</span><b>${yen(overAmt)}<small>円</small></b></div>
+  </div>
+  <div class="go4">${go4.map(([t,ic,l])=>`<button onclick="go('${t}')"><i>${ic}</i>${l}</button>`).join('')}</div>
+  <div class="homegrid">
+    <div class="card"><h2>やり残し</h2>${T.length?`<div class="todo">${T.map(x=>todo(...x)).join('')}</div>`:'<p style="margin:4px 0;font-size:15px">✔ やり残しはありません</p>'}</div>
+    <div>${noticeCard()}</div>
   </div>
   ${CL.on?'':`<div class="warn"><b>データの置き場所：</b>このパソコンの中だけに保存されています。月に1回は「控え（バックアップ）」でファイルに保存してください。</div>`}`;
 };
